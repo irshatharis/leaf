@@ -180,6 +180,9 @@ final class EditorHarness: NSObject, EditorControllerDelegate {
         if !query.isEmpty { items.append(LinkSuggestion(kind: .create, title: "Create “\(query)”", detail: "", insert: query)) }
         return items
     }
+    func editor(_ editor: EditorController, tagSuggestionsFor query: String) -> [LinkSuggestion] {
+        ["personal", "Sintj"].filter { $0.localizedCaseInsensitiveContains(query) }.map { LinkSuggestion(kind: .tag, title: $0, detail: "", insert: $0) }
+    }
     func editor(_ editor: EditorController, resolve target: String) -> URL? { notes[target.lowercased()] }
     func editorNoteName(_ editor: EditorController) -> String { "Kyoto trip" }
     func editor(_ editor: EditorController, showTodoReminderOnLine line: Int, part: TodoPart) { todoReminders.append(line) }

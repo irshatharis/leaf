@@ -36,8 +36,16 @@ struct TodoEditor: View {
                         returned()
                     } else {
                         editing.changed()
+                        #if os(macOS)
+                        editing.tagSuggestions.update(editing)
+                        #endif
                     }
                 }
+                #if os(macOS)
+                .onChange(of: focus.wrappedValue) { _, field in
+                    if field != .title { editing.tagSuggestions.close() }
+                }
+                #endif
                 .onKeyPress(phases: .down) { titleKey($0) }
                 .onSubmit { returned() }
                 #if os(iOS)
@@ -126,6 +134,9 @@ struct TodoEditor: View {
     // MARK: - Keys
 
     private func titleKey(_ press: KeyPress) -> KeyPress.Result {
+        #if os(macOS)
+        if let handled = editing.tagSuggestions.key(press, in: editing) { return handled }
+        #endif
         switch press.key {
         case .return:
             if press.modifiers.contains(.shift) { editing.addLineUnderTitle() } else { returned() }

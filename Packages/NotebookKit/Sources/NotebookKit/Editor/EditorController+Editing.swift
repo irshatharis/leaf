@@ -879,6 +879,18 @@ extension EditorController {
 
     // MARK: - Typing
 
+    /// Whether a `#` at `hash` can start a tag: first on its line or after a space, and not in code.
+    private func isTagStart(_ hash: Int) -> Bool {
+        let text = nsText
+        guard hash == 0 || text.character(at: hash - 1) == 10 || NoteTags.isSpace(text.character(at: hash - 1)),
+              !document.lines.isEmpty else { return false }
+        let line = document.lines[document.lineIndex(containing: hash)]
+        switch line.kind {
+        case .code, .fence, .math, .mathDelimiter: return false
+        default: return !line.spans.contains { $0.kind == .code && NSLocationInRange(hash, $0.range) }
+        }
+    }
+
     func shouldInsert(_ replacement: String, in range: NSRange) -> Bool {
         guard !isPerformingEdit, !hasMarkedText else { return true }
         // In a table typed in as a grid: a `|` stays in its cell, and nothing typed over several cells takes their pipes.
@@ -893,6 +905,12 @@ extension EditorController {
             suggestionAnchor = range.location + 1
             updateSuggestions()
             return false
+        }
+        // A letter typed after a `#` that starts a word may start a tag: suggestions follow it from there. `# ` is a
+        // heading's, and after a `#` that follows another, it is a heading's too.
+        if tagAnchor == nil, suggestionAnchor == nil, range.length == 0, range.location > 0, text.character(at: range.location - 1) == 35,
+           let first = replacement.unicodeScalars.first, first.properties.isAlphabetic, isTagStart(range.location - 1) {
+            tagAnchor = range.location
         }
         // Typing ] in front of the closing brackets steps over them.
         if replacement == "]", range.length == 0, suggestionAnchor != nil, range.location + 2 <= text.length,

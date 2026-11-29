@@ -266,6 +266,50 @@ final class EditorBehaviorTests: XCTestCase {
         XCTAssertFalse(h.editor.suggestions.isVisible)
     }
 
+    // MARK: - Tags
+
+    func testATagTypedOffersTheTagsThereAre() {
+        let h = EditorHarness("- [ ] call Anna ")
+        h.caret(h.text.utf16.count)
+        h.type("#pe")
+        XCTAssertTrue(h.editor.suggestions.isVisible)
+        XCTAssertEqual(h.editor.suggestions.selected?.title, "personal")
+        h.command(#selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(h.text, "- [ ] call Anna #personal ")
+        XCTAssertEqual(h.selection.location, h.text.utf16.count)
+        XCTAssertFalse(h.editor.suggestions.isVisible)
+    }
+
+    func testEscapeOrASpaceEndsATag() {
+        let h = EditorHarness("")
+        h.type("#si")
+        XCTAssertTrue(h.editor.suggestions.isVisible)
+        h.command(#selector(NSResponder.cancelOperation(_:)))
+        XCTAssertFalse(h.editor.suggestions.isVisible)
+        h.type("n")
+        XCTAssertFalse(h.editor.suggestions.isVisible, "Escape leaves it closed while the tag goes on")
+        h.type(" and #s")
+        XCTAssertTrue(h.editor.suggestions.isVisible)
+        h.type(" ")
+        XCTAssertFalse(h.editor.suggestions.isVisible)
+        XCTAssertEqual(h.text, "#sin and #s ")
+    }
+
+    func testAHeadingTypedOffersNoTags() {
+        let h = EditorHarness("")
+        h.type("# Personal")
+        XCTAssertFalse(h.editor.suggestions.isVisible)
+        h.type("\n## Sintj")
+        XCTAssertFalse(h.editor.suggestions.isVisible)
+        h.type("\n`#pe")
+        XCTAssertFalse(h.editor.suggestions.isVisible, "code")
+        let g = EditorHarness("Groceries")
+        g.caret(0)
+        g.type("##")
+        XCTAssertEqual(g.text, "## Groceries", "hashes in front of words still make a heading")
+        XCTAssertFalse(g.editor.suggestions.isVisible)
+    }
+
     func testClickOnLinkOpensIt() {
         let h = EditorHarness("see [[Budget]] now")
         h.click(at: h.point(of: h.range(of: "Budget").location + 2))

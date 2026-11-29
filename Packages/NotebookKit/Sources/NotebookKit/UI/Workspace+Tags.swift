@@ -24,6 +24,10 @@ extension Workspace {
         }
     }
 
+    public func editor(_ editor: EditorController, tagSuggestionsFor query: String) -> [LinkSuggestion] {
+        tagSuggestions(query)
+    }
+
     // MARK: - A to-do's tags
 
     /// Gives a to-do a tag, takes some away, or both: a tag given in place of one taken away goes where it was. Undo

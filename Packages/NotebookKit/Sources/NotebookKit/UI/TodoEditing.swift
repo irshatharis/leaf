@@ -115,6 +115,9 @@ final class TodoEditing {
     /// Ended: written, and no longer shown.
     private(set) var isEnded = false
     @ObservationIgnored private var pending: DispatchWorkItem?
+    #if os(macOS)
+    @ObservationIgnored let tagSuggestions = TodoTagSuggestions()
+    #endif
 
     init(workspace: Workspace, item: TodoList.Item) {
         self.workspace = workspace
@@ -274,6 +277,9 @@ final class TodoEditing {
     /// Done editing: what is left is written, without the lines made or emptied and left so.
     func end() {
         guard !isEnded else { return }
+        #if os(macOS)
+        tagSuggestions.close()
+        #endif
         lines.removeAll { $0.isEditable && !$0.wasEmpty && $0.words.trimmingCharacters(in: .whitespaces).isEmpty }
         commit()
         isEnded = true
