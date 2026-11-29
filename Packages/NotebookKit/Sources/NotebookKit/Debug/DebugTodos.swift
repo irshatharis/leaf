@@ -77,9 +77,9 @@ enum DebugTodos {
         case "todos":
             let notes = workspace.reminders.all.map { NoteReminderRow(reminder: $0, url: workspace.url(for: $0, searching: false), name: $0.name) }
             let folder = workspace.todosFolder
-            let sections = TodoGroups.sections(todos: workspace.todos.items, notes: notes, in: folder)
+            let sections = TodoGroups.sections(todos: workspace.todos.items, notes: notes, in: folder, grouping: NotebookSettings.shared.todoGrouping)
             let lines = sections.flatMap { section in
-                [section.title + ":"] + section.rows.map { row in
+                [(section.title.isEmpty ? "(no tag)" : section.title) + ":"] + section.rows.map { row in
                     switch row {
                     case .todo(let item):
                         let when = item.todo.due.map { " | " + ReminderText.text($0.date(), time: $0.hasTime) } ?? ""

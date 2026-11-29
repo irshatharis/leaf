@@ -580,8 +580,9 @@ extension EditorController: UITextViewDelegate, UITextFieldDelegate, UIGestureRe
 
     // MARK: - Link suggestions
 
-    func showSuggestions(_ items: [LinkSuggestion], query: String, anchor: Int) {
-        guard let start = textView.position(from: textView.beginningOfDocument, offset: anchor - 2) else { return closeSuggestions() }
+    /// `start`: where what is being typed starts, its `[[` or its `#`.
+    func showSuggestions(_ items: [LinkSuggestion], query: String, start: Int) {
+        guard let start = textView.position(from: textView.beginningOfDocument, offset: start) else { return closeSuggestions() }
         let caret = textView.caretRect(for: start)
         let visible = CGRect(x: 0, y: textView.contentOffset.y + textView.adjustedContentInset.top, width: textView.bounds.width,
                              height: textView.bounds.height - textView.adjustedContentInset.top - textView.adjustedContentInset.bottom)

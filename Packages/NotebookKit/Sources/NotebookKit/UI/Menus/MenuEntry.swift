@@ -44,6 +44,8 @@ struct MenuEntry {
     var font: Font?
     /// For a submenu: what its field says before anything is typed ("Move to…").
     var placeholder: String?
+    /// For a submenu: an entry made of what is typed in its field, after those found, such as New Tag “errands”.
+    var typed: (@MainActor (String) -> MenuEntry?)?
     /// Shown after the title when typing finds it, where the menu's indentation no longer says it: the folders a
     /// folder is in.
     var detail: String?
@@ -77,10 +79,12 @@ struct MenuEntry {
 
     /// An entry that opens more of them.
     static func submenu(_ title: String, _ symbol: String? = nil, enabled: Bool = true, placeholder: String? = nil,
+                        typed: (@MainActor (String) -> MenuEntry?)? = nil,
                         @MenuContent _ content: @escaping @MainActor () -> [MenuEntry]) -> MenuEntry {
         var entry = MenuEntry(kind: .submenu(content), title: title, icon: symbol.map { .symbol($0) } ?? .none)
         entry.isEnabled = enabled
         entry.placeholder = placeholder
+        entry.typed = typed
         return entry
     }
 
@@ -147,11 +151,14 @@ final class MenuLevel {
     let entries: [MenuEntry]
     /// What the field says before anything is typed.
     let placeholder: String
+    /// An entry made of what is typed, after those found (`MenuEntry.typed`).
+    let typed: (@MainActor (String) -> MenuEntry?)?
     private var submenus: [Int: MenuLevel] = [:]
 
-    init(_ entries: [MenuEntry], placeholder: String? = nil) {
+    init(_ entries: [MenuEntry], placeholder: String? = nil, typed: (@MainActor (String) -> MenuEntry?)? = nil) {
         self.entries = MenuEntry.tidy(entries)
         self.placeholder = placeholder ?? "Type to find…"
+        self.typed = typed
     }
 
     convenience init(@MenuContent _ content: () -> [MenuEntry]) {
@@ -161,7 +168,7 @@ final class MenuLevel {
     func submenu(at index: Int) -> MenuLevel? {
         if let made = submenus[index] { return made }
         guard entries.indices.contains(index), case .submenu(let make) = entries[index].kind else { return nil }
-        let level = MenuLevel(make(), placeholder: entries[index].placeholder)
+        let level = MenuLevel(make(), placeholder: entries[index].placeholder, typed: entries[index].typed)
         submenus[index] = level
         return level
     }
@@ -207,6 +214,9 @@ final class MenuLevel {
         while !deeper.isEmpty, found.count < limit {
             let next = deeper.removeFirst()
             search(next.level, path: next.path)
+        }
+        if let made = typed?(query.trimmingCharacters(in: .whitespaces)) {
+            found.append(Row(id: found.count, entry: made, isFound: true))
         }
         return found
     }

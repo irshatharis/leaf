@@ -95,12 +95,16 @@ struct TodosSetting: View {
     var body: some View {
         Section {
             Toggle("Show To-dos", isOn: $settings.showsTodos)
+            Picker("Group To-dos by", selection: $settings.todoGrouping) {
+                ForEach(TodoGrouping.allCases) { Text($0.title).tag($0) }
+            }
+            .disabled(!settings.showsTodos)
         } footer: {
             #if os(macOS)
-            Text("Every checkbox in your notes, by when it is due, at the top of the sidebar. Turned off, Leaf doesn’t remind you of to-dos either, for when you keep them in another app.")
+            Text("Every checkbox in your notes, by tag or by when it is due, from the top of the sidebar. Give a to-do a tag by writing #name in it. Turned off, Leaf doesn’t remind you of to-dos either, for when you keep them in another app.")
                 .foregroundStyle(.secondary)
             #else
-            Text("Every checkbox in your notes, by when it is due, above your folders. Turned off, Leaf doesn’t remind you of to-dos either, for when you keep them in another app.")
+            Text("Every checkbox in your notes, by tag or by when it is due, above your folders. Give a to-do a tag by writing #name in it. Turned off, Leaf doesn’t remind you of to-dos either, for when you keep them in another app.")
             #endif
         }
     }

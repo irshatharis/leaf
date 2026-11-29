@@ -141,6 +141,7 @@ private struct SuggestionList: View {
         case .note: "doc.text"
         case .file: "doc"
         case .create: "plus"
+        case .tag: "number"
         }
     }
 
@@ -156,9 +157,10 @@ private struct SuggestionList: View {
 }
 
 extension EditorController {
-    func showSuggestions(_ items: [LinkSuggestion], query: String, anchor: Int) {
+    /// `start`: where what is being typed starts, its `[[` or its `#`.
+    func showSuggestions(_ items: [LinkSuggestion], query: String, start: Int) {
         guard let window = textView.window else { return closeSuggestions() }
-        let caret = textView.firstRect(forCharacterRange: NSRange(location: anchor - 2, length: 0), actualRange: nil)
+        let caret = textView.firstRect(forCharacterRange: NSRange(location: start, length: 0), actualRange: nil)
         suggestions.show(items, query: query, at: caret, in: window)
     }
 }
@@ -167,6 +169,7 @@ extension EditorController {
 extension EditorController {
     /// Follows the text between `[[` and `]]` as you type and shows what it could link to.
     func updateSuggestions() {
+        if let tagAnchor { return updateTagSuggestions(tagAnchor) }
         guard let anchor = suggestionAnchor else { return }
         let text = nsText
         let selection = self.selection
@@ -183,7 +186,23 @@ extension EditorController {
             return
         }
         let items = delegate?.editor(self, suggestionsFor: query) ?? []
-        showSuggestions(items, query: query, anchor: anchor)
+        showSuggestions(items, query: query, start: anchor - 2)
+    }
+
+    /// Follows a `#tag` as it is typed and shows the tags there are that it could be. A space, or the caret leaving
+    /// it, ends it; with none to show, the popup hides until one fits again.
+    private func updateTagSuggestions(_ anchor: Int) {
+        let text = nsText
+        let selection = self.selection
+        guard isFocused, selection.length == 0, selection.location <= text.length,
+              let typing = NoteTags.typing(in: text, caret: selection.location, lineStart: text.lineRange(for: NSRange(location: selection.location, length: 0)).location),
+              typing.anchor == anchor else {
+            closeSuggestions()
+            return
+        }
+        let items = delegate?.editor(self, tagSuggestionsFor: typing.query) ?? []
+        if items.isEmpty { return suggestions.close() }
+        showSuggestions(items, query: typing.query, start: anchor - 1)
     }
 
     private func closingBrackets(after anchor: Int) -> Int? {
@@ -200,6 +219,7 @@ extension EditorController {
 
     func closeSuggestions() {
         suggestionAnchor = nil
+        tagAnchor = nil
         suggestions.close()
     }
 
@@ -209,6 +229,7 @@ extension EditorController {
     }
 
     func acceptSuggestion(_ suggestion: LinkSuggestion) {
+        if let tagAnchor { return acceptTag(suggestion, at: tagAnchor) }
         guard let anchor = suggestionAnchor, let close = closingBrackets(after: anchor) else { closeSuggestions(); return }
         let range = NSRange(location: anchor, length: close - anchor)
         closeSuggestions()
@@ -225,5 +246,17 @@ extension EditorController {
             return
         }
         replace(range, with: suggestion.insert, select: NSRange(location: anchor + (suggestion.insert as NSString).length + 2, length: 0), actionName: "Add Link")
+    }
+
+    /// The tag picked in place of the name typed, the rest of the word with it, and a space after it to go on typing.
+    private func acceptTag(_ suggestion: LinkSuggestion, at anchor: Int) {
+        let text = nsText
+        var end = max(anchor, selection.location)
+        while end < text.length, NoteTags.isNameCharacter(text.character(at: end)) { end += 1 }
+        closeSuggestions()
+        let spaced = end < text.length && NoteTags.isSpace(text.character(at: end))
+        let insert = suggestion.insert + (spaced ? "" : " ")
+        replace(NSRange(location: anchor, length: end - anchor), with: insert,
+                select: NSRange(location: anchor + (suggestion.insert as NSString).length + 1, length: 0), actionName: "Add Tag")
     }
 }

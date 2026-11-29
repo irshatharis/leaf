@@ -165,6 +165,11 @@ public final class NotebookSettings {
         }
     }
 
+    /// How To-dos groups the to-dos: by their tags, the ones without a tag first, or by when they are due.
+    public var todoGrouping: TodoGrouping {
+        didSet { UserDefaults.standard.set(todoGrouping.rawValue, forKey: "todoGrouping") }
+    }
+
     /// What New Note makes on iPhone and iPad: a typed note, a handwritten one, or either, asked each time.
     public var newNoteKind: NewNoteKind {
         didSet { UserDefaults.standard.set(newNoteKind.rawValue, forKey: "newNoteKind") }
@@ -270,6 +275,7 @@ public final class NotebookSettings {
         paperSize = PaperSize(rawValue: defaults.string(forKey: "paperSize") ?? "") ?? .regional
         showsTodos = defaults.object(forKey: "showsTodos") as? Bool ?? true
         dailyNotes = defaults.data(forKey: "dailyNotes").flatMap { try? JSONDecoder().decode(DailyNotes.self, from: $0) }
+        todoGrouping = TodoGrouping(rawValue: defaults.string(forKey: "todoGrouping") ?? "") ?? .tag
         #if os(macOS)
         checksSpelling = defaults.object(forKey: "checksSpelling") as? Bool ?? true
         checksGrammar = defaults.bool(forKey: "checksGrammar")

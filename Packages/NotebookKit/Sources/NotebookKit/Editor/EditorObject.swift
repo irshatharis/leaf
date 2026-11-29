@@ -196,6 +196,8 @@ final class Decoration: NSObject {
         case codeBlock(language: String, active: Bool, preview: Preview? = nil)
         case callout(type: String)
         case inlineCode
+        /// A `#tag`: a soft pill.
+        case tag
         case chip(resolved: Bool)
         case highlight
     }

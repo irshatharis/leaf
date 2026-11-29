@@ -155,6 +155,14 @@ enum InlineParser {
                 }
                 i += 1
 
+            case 35: // # a tag
+                if let tag = NoteTags.span(u, at: i, in: range) {
+                    spans.append(tag)
+                    i = tag.range.upperBound
+                } else {
+                    i += 1
+                }
+
             case 104: // h: a bare http(s) address
                 if let urlEnd = bareURL(u, i, range) {
                     let content = NSRange(location: i, length: urlEnd - i)

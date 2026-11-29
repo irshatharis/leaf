@@ -466,6 +466,8 @@ public struct Todo: Hashable, Sendable {
     public var mark: TaskMark = .open
     /// The Tasks plugin's other fields: how important it is, how it repeats, when it is scheduled.
     public var fields: [TodoField] = []
+    /// Its tags, in the order they are written, once each. `text` is without them.
+    public var tags: [NoteTag] = []
 
     public var hasReminder: Bool { due != nil || place != nil }
 
@@ -537,8 +539,11 @@ public enum Todos {
     /// one's notes, unless it has a date or a place of its own.
     public static func open(in markdown: String, syntax: NoteSyntax = .markdown) -> [Todo] {
         guard mayHaveOpen(markdown) else { return [] }
-        let document = MarkdownParser.parse(markdown, syntax: syntax)
-        let string = markdown as NSString
+        return open(in: MarkdownParser.parse(markdown, syntax: syntax), string: markdown as NSString)
+    }
+
+    /// The same, in a note already parsed.
+    static func open(in document: MarkdownDocument, string: NSString) -> [Todo] {
         var todos: [Todo] = []
         /// The indent of the to-do whose notes the lines are in, while they are.
         var parentIndent: Int?
@@ -552,10 +557,10 @@ public enum Todos {
             guard !item.checked else { continue }
             let schedule = TodoMarks.schedule(of: line)
             if isNested, schedule.due == nil, schedule.place == nil { continue }
-            let text = NotePoints.plain(line, in: string)
+            let text = NotePoints.plain(line, in: string, droppingTags: true)
             todos.append(Todo(line: index, source: string.substring(with: line.range), text: text,
                               lines: lines(under: index, in: document, string: string), due: schedule.due, place: schedule.place,
-                              mark: item.mark, fields: TodoMarks.fields(of: line)))
+                              mark: item.mark, fields: TodoMarks.fields(of: line), tags: NoteTags.tags(on: line)))
         }
         return todos
     }

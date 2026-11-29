@@ -6,7 +6,7 @@ import UIKit
 
 /// A suggestion for the `[[` link popup.
 public struct LinkSuggestion: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case note, file, create }
+    public enum Kind: Equatable, Sendable { case note, file, create, tag }
     public var kind: Kind
     public var title: String
     public var detail: String
@@ -29,6 +29,8 @@ public protocol EditorControllerDelegate: AnyObject {
     func editor(_ editor: EditorController, quickLook url: URL)
     func editor(_ editor: EditorController, commitTitle title: String)
     func editor(_ editor: EditorController, suggestionsFor query: String) -> [LinkSuggestion]
+    /// The tags a `#tag` being typed can become.
+    func editor(_ editor: EditorController, tagSuggestionsFor query: String) -> [LinkSuggestion]
     func editor(_ editor: EditorController, resolve target: String) -> URL?
     /// How a file pasted or dropped in the note goes in when it is in one of the locations: as a link to it where it
     /// is. Nil for a file from elsewhere, which is copied next to the note.
@@ -57,6 +59,10 @@ public protocol EditorControllerDelegate: AnyObject {
     /// drawings may go into it.
     func editor(_ editor: EditorController, askToWriteIn folder: URL) async -> Bool
     #endif
+}
+
+public extension EditorControllerDelegate {
+    func editor(_ editor: EditorController, tagSuggestionsFor query: String) -> [LinkSuggestion] { [] }
 }
 
 /// What of a to-do's reminder a click asks to change: its date (its date's pill, the bell), its place (its place's
@@ -249,6 +255,8 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
             restyle(lines: Array(Set(lines)))
         }
     }
+    /// Where the name of the `#tag` the popup completes starts, just after the `#`: set as its first letter is typed.
+    var tagAnchor: Int?
     /// Characters whose glyphs are to be made again once the edit going on is over (`flushGlyphs`).
     private var pendingGlyphs = IndexSet()
     private var isGlyphFlushScheduled = false

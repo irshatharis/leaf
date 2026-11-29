@@ -879,6 +879,14 @@ final class NotebookLayoutManager: NSLayoutManager, @preconcurrency NSLayoutMana
                 Theme.inlineCode.setFill()
                 NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
             }
+        case .tag:
+            enumerateRects(decorationRange, container: container) { rect in
+                let font = (storage.attribute(.font, at: decorationRange.location, effectiveRange: nil) as? NSFont) ?? EditorStyle.body
+                let height = ceil(font.ascender - font.descender) + 2
+                let box = NSRect(x: rect.minX - 3, y: rect.midY - height / 2, width: rect.width + 6, height: height).offsetBy(dx: origin.x, dy: origin.y)
+                Theme.accent.withAlphaComponent(source?.isDarkAppearance == true ? 0.18 : 0.1).setFill()
+                NSBezierPath(roundedRect: box, xRadius: 5, yRadius: 5).fill()
+            }
         case .chip(let resolved):
             enumerateRects(decorationRange, container: container) { rect in
                 let box = NSRect(x: rect.minX, y: rect.midY - 11, width: rect.width, height: 22).offsetBy(dx: origin.x, dy: origin.y)

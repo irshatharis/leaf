@@ -175,7 +175,7 @@ final class NewFolderTests: XCTestCase {
         let (workspace, sidebar) = try await makeSidebar()
         let outline = sidebar.outline
         let entry = try XCTUnwrap(outline.item(atRow: 0) as? SidebarEntry)
-        XCTAssertTrue(entry.isSearch, "above To-dos")
+        guard case .search = entry.kind else { return XCTFail("Search first, above To-dos") }
         let cell = try XCTUnwrap(outline.view(atColumn: 0, row: 0, makeIfNecessary: true) as? SidebarFileCell)
         XCTAssertEqual(cell.label.stringValue, "Search")
         XCTAssertEqual(cell.accessibilityRole(), .button)
@@ -196,6 +196,30 @@ final class NewFolderTests: XCTestCase {
         workspace.palette = nil
         XCTAssertTrue(cell.accessibilityPerformPress())
         XCTAssertEqual(workspace.palette, .files)
+    }
+
+    /// To-dos, under Search, says how many are open and shows the To-dos page; the row stays selected while it shows,
+    /// and no file's is. Off in Settings, the row isn't there.
+    func testToDosUnderSearchShowsTheToDosPage() async throws {
+        let (workspace, sidebar) = try await makeSidebar()
+        let outline = sidebar.outline
+        let entry = try XCTUnwrap(outline.item(atRow: 1) as? SidebarEntry)
+        guard case .todos = entry.kind else { return XCTFail("To-dos under Search") }
+        let cell = try XCTUnwrap(outline.view(atColumn: 0, row: 1, makeIfNecessary: true) as? SidebarFileCell)
+        XCTAssertEqual(cell.label.stringValue, "To-dos")
+        let papers = try XCTUnwrap(row("Papers", under: drive, in: sidebar))
+        outline.selectRowIndexes(IndexSet(integer: papers), byExtendingSelection: false)
+
+        let point = NSPoint(x: outline.rect(ofRow: 1).minX + 60, y: outline.rect(ofRow: 1).midY)
+        let event = NSEvent.mouseEvent(with: .leftMouseDown, location: outline.convert(point, to: nil), modifierFlags: [], timestamp: 0,
+                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        outline.mouseDown(with: event)
+        XCTAssertTrue(workspace.showsTodos)
+        XCTAssertEqual(outline.selectedRow, 1, "To-dos is selected while its page shows")
+
+        NotebookSettings.shared.showsTodos = false
+        defer { NotebookSettings.shared.showsTodos = true }
+        XCTAssertFalse((0..<outline.numberOfRows).contains { if case .todos = (outline.item(atRow: $0) as? SidebarEntry)?.kind { true } else { false } })
     }
 
     /// New Folder is in the header's •••, its right-click menu.

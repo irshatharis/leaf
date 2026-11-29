@@ -54,10 +54,10 @@ extension Workspace {
         editor.refreshTodoPills()
     }
 
-    /// To-dos shows next to the sidebar: no row is selected.
+    /// To-dos shows next to the sidebar: its row is selected there.
     func sidebarSelectList() {
         #if os(macOS)
-        sidebar?.selectNoRow()
+        sidebar?.selectTodos()
         #endif
     }
 
@@ -371,7 +371,7 @@ extension Workspace {
     typealias TodoLinesCheck = @Sendable (NSString, MarkdownDocument, Int) -> Bool
 
     /// Changes a to-do's line. See `changeTodo(_:to:actionName:edit:under:undo:)`.
-    private func changeTodo(_ todo: TodoReference, actionName: String, edit: @escaping TodoEdit, undo: @escaping (TodoReference) -> Void) -> Task<Void, Never>? {
+    func changeTodo(_ todo: TodoReference, actionName: String, edit: @escaping TodoEdit, undo: @escaping (TodoReference) -> Void) -> Task<Void, Never>? {
         let todo = current(todo)
         // Nothing to change: already ticked, or already on that day.
         guard let source = Todos.line(todo.source, after: edit) else { return nil }
