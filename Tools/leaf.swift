@@ -45,9 +45,25 @@ enum Target {
     }
 }
 
+/// Leaf knows its folders by their real paths, so a note reached through a symlink (`~/vaults/x` pointing into
+/// iCloud Drive) must name the real path too. A new note's missing folders are kept as typed.
+func resolvingSymlinks(_ url: URL) -> URL {
+    var existing = url
+    var rest: [String] = []
+    while !FileManager.default.fileExists(atPath: existing.path), existing.pathComponents.count > 1 {
+        rest.insert(existing.lastPathComponent, at: 0)
+        existing.deleteLastPathComponent()
+    }
+    let real = realpath(existing.path, nil).map { pointer in
+        defer { free(pointer) }
+        return URL(fileURLWithPath: String(cString: pointer))
+    } ?? existing
+    return rest.reduce(real) { $0.appendingPathComponent($1) }
+}
+
 func target(for argument: String) -> Target {
     let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
-    let url = URL(fileURLWithPath: expandingTilde(argument), relativeTo: cwd).standardizedFileURL
+    let url = resolvingSymlinks(URL(fileURLWithPath: expandingTilde(argument), relativeTo: cwd).standardizedFileURL)
     let isNote = noteExtensions.contains(url.pathExtension.lowercased())
     var isDirectory: ObjCBool = false
     guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
