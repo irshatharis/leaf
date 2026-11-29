@@ -64,8 +64,8 @@ struct TodosView: View {
         scroller(proxy)
         .onChange(of: focus) { _, new in focusChanged(new) }
         .onChange(of: editing?.focusRequest) { applyFocus() }
-        // New To-do in the toolbar: one for today.
-        .onChange(of: workspace.newTodoRequest) { newTodo(in: .today, proxy: proxy) }
+        // New To-do in the toolbar: one for today, or by tag one without a tag.
+        .onChange(of: workspace.newTodoRequest) { newTodo(in: firstKind, proxy: proxy) }
         // Another list: what was being edited or selected may not be in it.
         .onChange(of: workspace.todosFolder) {
             endEditing(animated: false)
@@ -193,11 +193,15 @@ struct TodosView: View {
     private func tableModel(_ sections: [TodoSection]) -> TodosTableModel {
         let editingRow = rowID(of: editing, in: sections)
         let closingRow = rowID(of: closing, in: sections)
+        let editingKind = kind(showing: editingRow, of: editing, in: sections)
+        let closingKind = kind(showing: closingRow, of: closing, in: sections)
         var rows: [TodosTableRow] = [.header]
         for section in sections {
-            rows.append(.title(section.kind, isEmpty: section.rows.isEmpty))
+            // The to-dos without a tag have no heading, but where one dragged can go.
+            if section.kind != .untagged || section.rows.isEmpty { rows.append(.title(section.kind, isEmpty: section.rows.isEmpty)) }
             for row in section.rows {
-                rows.append(.todo(row, section.kind, editing: row.id == editingRow ? editing : row.id == closingRow ? closing : nil))
+                let session = row.id == editingRow && section.kind == editingKind ? editing : row.id == closingRow && section.kind == closingKind ? closing : nil
+                rows.append(.todo(row, section.kind, editing: session))
             }
             if section.kind != .overdue, !section.rows.isEmpty { rows.append(.newTodo(section.kind)) }
         }
@@ -224,7 +228,7 @@ struct TodosView: View {
                 })
             },
             tick: { tick($0, in: $1) },
-            edit: { startEditing($0, at: $1) },
+            edit: { startEditing($0, at: $1, in: $2) },
             open: { row in
                 endEditing()
                 workspace.open(row)
@@ -320,7 +324,7 @@ struct TodosView: View {
             // Reminders' New Reminder: at the bottom, on the left, its words with it.
             ToolbarItem(placement: .bottomBar) {
                 // Side by side, not a Label: a bar shows a Label's symbol alone.
-                Button { newTodo(in: .today, proxy: proxy) } label: {
+                Button { newTodo(in: firstKind, proxy: proxy) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "plus.circle.fill")
                         Text("New To-do")
@@ -376,8 +380,13 @@ struct TodosView: View {
             let url = workspace.url(for: reminder, searching: false)
             return NoteReminderRow(reminder: reminder, url: url, name: url.map(SearchSection.displayName) ?? reminder.name)
         }
-        return TodoGroups.sections(todos: workspace.todos.items, notes: notes, in: workspace.todosFolder)
+        return TodoGroups.sections(todos: workspace.todos.items, notes: notes, in: workspace.todosFolder, grouping: grouping)
     }
+
+    private var grouping: TodoGrouping { NotebookSettings.shared.todoGrouping }
+
+    /// Where New To-do in the toolbar adds one: today, or by tag among those without a tag.
+    private var firstKind: TodoSection.Kind { grouping == .tag ? .untagged : .today }
 
     /// The groups with rows just ticked kept in theirs, and while a row is dragged, the empty groups it can go to.
     private var shownSections: [TodoSection] {
@@ -388,7 +397,8 @@ struct TodosView: View {
             TodoGroups.keep(kept.row, in: &byKind[kept.section, default: TodoSection(kind: kept.section, rows: [])].rows, order: kept.order)
         }
         if isDragging {
-            for kind in TodoSection.Kind.allCases where kind != .overdue && byKind[kind] == nil {
+            let empty: [TodoSection.Kind] = grouping == .tag ? [.untagged] : TodoSection.Kind.dates.filter { $0 != .overdue }
+            for kind in empty where byKind[kind] == nil {
                 byKind[kind] = TodoSection(kind: kind, rows: [])
             }
         }
@@ -399,6 +409,11 @@ struct TodosView: View {
             var edited: TodoRow?
             for kind in Array(byKind.keys) {
                 guard let index = byKind[kind]?.rows.firstIndex(where: { $0.id == id }) else { continue }
+                // By date a row is in one group, and leaves the one it went to; by tag it stays in its others too.
+                guard !home.kind.isByTag || kind == home.kind else {
+                    edited = edited ?? byKind[kind]?.rows[index]
+                    continue
+                }
                 edited = byKind[kind]?.rows.remove(at: index)
                 if byKind[kind]?.rows.isEmpty == true, !isDragging { byKind[kind] = nil }
             }
@@ -415,7 +430,7 @@ struct TodosView: View {
                 byKind[home.kind] = TodoSection(kind: home.kind, rows: rows)
             }
         }
-        return TodoSection.Kind.allCases.compactMap { byKind[$0] }
+        return byKind.values.sorted { $0.kind < $1.kind }
     }
 
     private var header: some View {
@@ -452,7 +467,7 @@ struct TodosView: View {
                 Text("Checkboxes in the notes of this folder and the folders in it show here. To-dos you add here go into a note called To-dos in this folder.")
             }
         } actions: {
-            Button("New To-do") { newTodo(in: .today, proxy: proxy) }
+            Button("New To-do") { newTodo(in: firstKind, proxy: proxy) }
             if workspace.todosFolder != nil {
                 Button("Show All To-dos") { workspace.stopLimitingTodos() }
             }
@@ -504,9 +519,18 @@ struct TodosView: View {
         return items.min { abs($0.todo.line - session.reference.line) < abs($1.todo.line - session.reference.line) }.map { TodoRow.todo($0).id }
     }
 
-    /// Edits a to-do, the caret this many UTF-16 units into its words, or at their end. Its line for notes and its
-    /// buttons come in once it shows (`TodoEditor`).
-    private func startEditing(_ item: TodoList.Item, at offset: Int?, added: TodoSection.Kind? = nil) {
+    /// The group a to-do being edited or closing shows in, for one in more than one (by tag): the group it was edited
+    /// from, else the first that has it.
+    private func kind(showing id: String?, of session: TodoEditing?, in sections: [TodoSection]) -> TodoSection.Kind? {
+        guard let id else { return nil }
+        let having = sections.filter { $0.rows.contains { $0.id == id } }.map(\.kind)
+        if let home = session?.home?.kind, having.contains(home) { return home }
+        return having.first
+    }
+
+    /// Edits a to-do, the caret this many UTF-16 units into its words, or at their end, in the group `kind` (by tag
+    /// it can be in more than one). Its line for notes and its buttons come in once it shows (`TodoEditor`).
+    private func startEditing(_ item: TodoList.Item, at offset: Int?, added: TodoSection.Kind? = nil, in kind: TodoSection.Kind? = nil) {
         #if os(macOS)
         selected = nil
         #endif
@@ -517,8 +541,9 @@ struct TodosView: View {
         session.added = added
         if let added {
             session.home = (added, [])
-        } else if let section = shownSections.first(where: { $0.rows.contains { $0.id == TodoRow.todo(item).id } }) {
-            session.home = (section.kind, section.rows.map(\.id))
+        } else {
+            let having = shownSections.filter { $0.rows.contains { $0.id == TodoRow.todo(item).id } }
+            if let section = having.first(where: { $0.kind == kind }) ?? having.first { session.home = (section.kind, section.rows.map(\.id)) }
         }
         session.move(to: .title, caret: offset)
         editing = session
@@ -611,7 +636,9 @@ struct TodosView: View {
         #if os(macOS)
         if selecting {
             DispatchQueue.main.async {
-                selected = rowID(of: session, in: shownSections)
+                let sections = shownSections
+                let id = rowID(of: session, in: sections)
+                selected = kind(showing: id, of: session, in: sections).flatMap { kind in id.map(kind.slot) }
                 if selected != nil { isListFocused = true }
             }
         }
@@ -674,6 +701,7 @@ struct TodosView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(section.title)
                 .font(.system(size: Self.sectionSize, weight: .semibold))
+                .opacity(section.title.isEmpty ? 0 : 1)
                 .foregroundStyle(section.kind == .overdue ? Color.red : Color.theme(Theme.text))
                 .padding(.top, 22)
                 .padding(.bottom, 4)
@@ -711,7 +739,7 @@ struct TodosView: View {
             .modifier(TodoSwipe(id: slot.row.id, swiped: $swiped, isEnabled: slot.editing == nil && slot.row.isTodo && ticked[slot.row.id] == nil) {
                 delete(slot.row)
             })
-            .modifier(TodoDragging(id: Self.dragPrefix + slot.row.id, title: title(of: slot.row), isEnabled: slot.editing == nil))
+            .modifier(TodoDragging(id: Self.dragPrefix + section.kind.slot(slot.row.id), title: title(of: slot.row), isEnabled: slot.editing == nil))
             .onGeometryChange(for: CGRect?.self) { slot.editing == nil ? nil : $0.frame(in: .named(Self.space)) } action: { frame in
                 if let frame { editingFrame = frame }
             }
@@ -725,7 +753,7 @@ struct TodosView: View {
 
     /// A part of a group: a to-do dragged onto it goes into the group, and the group lights up while it is over it.
     private func part(_ kind: TodoSection.Kind, id: String, first: Bool = false, last: Bool = false) -> TodoGroupPart {
-        let key = "\(kind.rawValue)\u{0}" + id
+        let key = kind.slot(id)
         return TodoGroupPart(isTarget: dropTargets.values.contains(kind), first: first, last: last) { items in
             drop(items, into: kind)
         } targeted: { targeted in
@@ -742,6 +770,8 @@ struct TodosView: View {
         case .someday: "Drop here to take the date away"
         case .week: "Drop here for the day after tomorrow"
         case .later: "Drop here for a week from tomorrow"
+        case .untagged: "Drop here to take its tags away"
+        case .tag(let tag): "Drop here to tag it #\(tag.name)"
         default: "Drop here"
         }
     }
@@ -808,18 +838,30 @@ struct TodosView: View {
     #if os(macOS)
     // MARK: - The row selected
 
-    private func select(_ row: TodoRow?) {
+    /// A row in its group, as the table shows it: by tag a to-do can be in more than one.
+    private struct ShownRow {
+        let kind: TodoSection.Kind
+        let row: TodoRow
+        var id: String { kind.slot(row.id) }
+    }
+
+    private var shownRows: [ShownRow] {
+        shownSections.flatMap { section in section.rows.map { ShownRow(kind: section.kind, row: $0) } }
+    }
+
+    /// Selects a row of the table, by its id there (`TodoSection.Kind.slot`).
+    private func select(_ id: String?) {
         endEditing()
-        selected = row?.id
-        if row != nil { isListFocused = true }
+        selected = id
+        if id != nil { isListFocused = true }
     }
 
     private func deleteSelected() {
-        guard editing == nil, let selected, let row = shownSections.flatMap(\.rows).first(where: { $0.id == selected }), row.isTodo else { return beep() }
+        guard editing == nil, let selected, let row = shownRows.first(where: { $0.id == selected })?.row, row.isTodo else { return beep() }
         // The one after it is selected next, as in Reminders.
-        let rows = shownSections.flatMap(\.rows).filter(\.isTodo)
+        let rows = shownRows.filter { $0.row.isTodo }
         let index = rows.firstIndex { $0.id == selected } ?? 0
-        let next = rows[safe: index + 1] ?? rows[safe: index - 1]
+        let next = rows[(index + 1)...].first { $0.row.id != row.id } ?? rows[..<index].last { $0.row.id != row.id }
         delete(row)
         self.selected = next?.id
     }
@@ -827,7 +869,7 @@ struct TodosView: View {
     /// The keys of the row selected; the keys of a to-do being edited are its fields'.
     private func listKey(_ key: TodosKey) -> Bool {
         guard editing == nil, let selected else { return false }
-        let rows = shownSections.flatMap(\.rows)
+        let rows = shownRows
         guard let index = rows.firstIndex(where: { $0.id == selected }) else {
             self.selected = nil
             return false
@@ -840,8 +882,8 @@ struct TodosView: View {
             self.selected = next.id
             scrollRequest = TodosScrollRequest(next.id)
         case .enter:
-            guard case .todo(let item) = rows[index] else { return false }
-            startEditing(item, at: nil)
+            guard case .todo(let item) = rows[index].row else { return false }
+            startEditing(item, at: nil, in: rows[index].kind)
         case .escape:
             self.selected = nil
         }
@@ -853,19 +895,36 @@ struct TodosView: View {
 
     static let dragPrefix = "notebook-todo:"
 
+    /// To-dos dropped in a group. By date their day changes to the group's; by tag the tag of the group they came from
+    /// changes to the group's, and in the group without a tag they lose their tags.
     private func drop(_ items: [String], into kind: TodoSection.Kind) -> Bool {
         dropTargets = [:]
         isDragging = false
-        guard let day = TodoSection.day(for: kind) else { return false }
-        let rows = sections.flatMap(\.rows)
         var moved = false
         for item in items where item.hasPrefix(Self.dragPrefix) {
-            let id = String(item.dropFirst(Self.dragPrefix.count))
-            guard let row = rows.first(where: { $0.id == id }), TodoGroups.kind(of: row, now: .now, calendar: .current) != kind else { continue }
-            workspace.move(row, to: day)
+            guard let (from, row) = dragged(String(item.dropFirst(Self.dragPrefix.count))) else { continue }
+            if kind.isByTag {
+                guard from != kind, case .todo(let todo) = row else { continue }
+                if let tag = kind.tag {
+                    workspace.setTodoTags(todo.reference, adding: tag, removing: from.tag.map { [$0] } ?? [], actionName: "Change Tag")
+                } else {
+                    workspace.setTodoTags(todo.reference, adding: nil, removing: todo.todo.tags, actionName: "Remove Tags")
+                }
+            } else {
+                guard let day = TodoSection.day(for: kind), TodoGroups.kind(of: row, now: .now, calendar: .current) != kind else { continue }
+                workspace.move(row, to: day)
+            }
             moved = true
         }
         return moved
+    }
+
+    /// A row being dragged, by its id in its group (`TodoSection.Kind.slot`): that group and the row.
+    private func dragged(_ id: String) -> (TodoSection.Kind, TodoRow)? {
+        for section in sections {
+            if let row = section.rows.first(where: { section.kind.slot($0.id) == id }) { return (section.kind, row) }
+        }
+        return nil
     }
 }
 
@@ -1272,6 +1331,9 @@ struct TodoRowMenu {
         if row.date != nil, case .todo = row {
             MenuEntry("Remove Date", "calendar.badge.minus") { workspace.move(row, to: nil) }
         }
+        if case .todo(let item) = row {
+            tags(item)
+        }
         MenuEntry.divider
         MenuEntry(isTicked ? "Not Done" : "Mark as Done", "checkmark.circle") { tick() }
         if case .todo(let item) = row, !isTicked {
@@ -1286,6 +1348,21 @@ struct TodoRowMenu {
         if row.isTodo {
             MenuEntry.divider
             MenuEntry("Delete", "trash", destructive: true) { delete() }
+        }
+    }
+}
+
+extension TodoRowMenu {
+    /// The tags there are, each ticked on the to-do with it; typing a name that none has makes a new one.
+    private func tags(_ item: TodoList.Item) -> MenuEntry {
+        MenuEntry.submenu("Tags", "number", placeholder: "New Tag…", typed: { [workspace] typed in
+            guard let name = NoteTags.name(from: typed), !workspace.knownTags.contains(NoteTag(name)) else { return nil }
+            return MenuEntry("New Tag “\(name)”", "plus") { workspace.setTodoTags(item.reference, adding: NoteTag(name), removing: [], actionName: "Add Tag") }
+        }) { [workspace] in
+            let has = Set(item.todo.tags)
+            return NoteTag.sorted(Set(workspace.knownTags).union(has)).map { tag in
+                MenuEntry(tag.name, checked: has.contains(tag)) { workspace.toggleTag(tag, on: item) }
+            }
         }
     }
 }

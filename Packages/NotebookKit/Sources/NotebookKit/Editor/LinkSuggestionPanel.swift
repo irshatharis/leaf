@@ -141,6 +141,7 @@ private struct SuggestionList: View {
         case .note: "doc.text"
         case .file: "doc"
         case .create: "plus"
+        case .tag: "number"
         }
     }
 

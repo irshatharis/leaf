@@ -177,17 +177,17 @@ enum NoteTags {
     }
 
     /// A note's text with a tag renamed, and the tags inside it with it (`#work/a` with `#work`), wherever it is
-    /// written, in any case. `only`: the tags to rename, counted among those `old` holds in order, for Undo to rename
-    /// back what it renamed. With the text, which of the tags `new` holds after it were renamed, counted the same way.
-    /// Nil when there was none to rename.
+    /// written, in any case. `only`, for Undo: the tags to rename, counted among those `old` holds in order, and what
+    /// each was. With the text, the tags renamed, counted among those `new` holds after, and what each was; and the
+    /// changes made, from the first. Nil when there was none to rename.
     static func renaming(_ old: NoteTag, to new: String, in text: String, syntax: NoteSyntax = .markdown,
-                         only: Set<Int>? = nil) -> (text: String, renamed: [Int])? {
+                         only: [Int: String]? = nil) -> (text: String, renamed: [Int: String], changes: [(range: NSRange, replacement: String)])? {
         guard syntax == .markdown, text.range(of: "#" + old.name, options: .caseInsensitive) != nil else { return nil }
         let document = MarkdownParser.parse(text, syntax: syntax)
         let string = text as NSString
         let target = NoteTag(new)
         var changes: [(range: NSRange, name: String)] = []
-        var renamed: [Int] = []
+        var renamed: [Int: String] = [:]
         var counted = 0, countedAfter = 0
         for line in document.lines {
             for span in line.spans {
@@ -195,20 +195,21 @@ enum NoteTags {
                 let tag = NoteTag(name)
                 var result = tag
                 if old.holds(tag) {
-                    if only?.contains(counted) ?? true {
-                        result = NoteTag(new + String(name.dropFirst(old.name.count)))
+                    let renamedTo = if let only { only[counted] } else { new + String(name.dropFirst(old.name.count)) }
+                    if let renamedTo {
+                        result = NoteTag(renamedTo)
                         changes.append((span.range, result.name))
-                        if target.holds(result) { renamed.append(countedAfter) }
+                        if target.holds(result) { renamed[countedAfter] = name }
                     }
                     counted += 1
                 }
                 if target.holds(result) { countedAfter += 1 }
             }
         }
-        guard !changes.isEmpty else { return nil }
+        let edits = changes.map { (range: $0.range, replacement: "#" + $0.name) }.filter { string.substring(with: $0.range) != $0.replacement }
+        guard !edits.isEmpty else { return nil }
         let changed = NSMutableString(string: string)
-        for change in changes.reversed() { changed.replaceCharacters(in: change.range, with: "#" + change.name) }
-        let result = changed as String
-        return result == text ? nil : (result, renamed)
+        for edit in edits.reversed() { changed.replaceCharacters(in: edit.range, with: edit.replacement) }
+        return (changed as String, renamed, edits)
     }
 }

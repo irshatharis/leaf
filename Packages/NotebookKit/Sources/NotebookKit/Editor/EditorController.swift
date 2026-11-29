@@ -6,7 +6,7 @@ import UIKit
 
 /// A suggestion for the `[[` link popup.
 public struct LinkSuggestion: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case note, file, create }
+    public enum Kind: Equatable, Sendable { case note, file, create, tag }
     public var kind: Kind
     public var title: String
     public var detail: String

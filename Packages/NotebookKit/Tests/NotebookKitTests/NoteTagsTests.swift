@@ -127,7 +127,7 @@ struct NoteTagsTests {
         - [ ] book #Sintj/travel and `#work` in code
         Some words about #workshop and #Sintj.
         """)
-        #expect(renamed.renamed == [0, 1, 2, 3])
+        #expect(renamed.renamed == [0: "Work", 1: "work", 2: "work/travel", 3: "WORK"])
         #expect(NoteTags.renaming(NoteTag("errands"), to: "x", in: note) == nil)
     }
 
@@ -135,9 +135,9 @@ struct NoteTagsTests {
         let note = "- [ ] a #sintj\n- [ ] b #work\n- [ ] c #sintj\n"
         let renamed = try #require(NoteTags.renaming(NoteTag("work"), to: "sintj", in: note))
         #expect(renamed.text == "- [ ] a #sintj\n- [ ] b #sintj\n- [ ] c #sintj\n")
-        #expect(renamed.renamed == [1])
-        let back = try #require(NoteTags.renaming(NoteTag("sintj"), to: "work", in: renamed.text, only: Set(renamed.renamed)))
+        #expect(renamed.renamed == [1: "work"])
+        let back = try #require(NoteTags.renaming(NoteTag("sintj"), to: "work", in: renamed.text, only: renamed.renamed))
         #expect(back.text == note)
-        #expect(back.renamed == [0])
+        #expect(back.renamed == [0: "sintj"])
     }
 }

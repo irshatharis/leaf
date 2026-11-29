@@ -247,6 +247,13 @@ final class TodoEditing {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
     }
 
+    /// The words as written: one added under a tag gets the tag, unless it is typed in them.
+    private var writtenTitle: String {
+        guard case .tag(let tag) = added, !title.trimmingCharacters(in: .whitespaces).isEmpty,
+              !NoteTags.all(in: MarkdownParser.parse(title)).contains(tag) else { return title }
+        return title.trimmingCharacters(in: .whitespaces) + " #" + tag.name
+    }
+
     /// Writes what changed, now; with `now`, as the app quits, before it returns.
     func commit(now: Bool = false) {
         pending?.cancel()
@@ -257,7 +264,7 @@ final class TodoEditing {
         var before = written
         before[0] = current.source
         // A line for words that has none yet isn't written: a line of spaces in the note would be nothing to read.
-        let after = [Todos.replacingWords(in: current.source, with: title)] + lines.filter { !$0.isNewAndEmpty }.map(\.markdown)
+        let after = [Todos.replacingWords(in: current.source, with: writtenTitle)] + lines.filter { !$0.isNewAndEmpty }.map(\.markdown)
         guard after != before else { return }
         workspace.changeTodoLines(current, from: before, to: after, actionName: "Edit To-do", now: now, undoable: added == nil)
         reference = TodoReference(url: current.url, line: current.line, source: after[0])

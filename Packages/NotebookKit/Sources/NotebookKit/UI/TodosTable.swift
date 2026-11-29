@@ -13,14 +13,20 @@ enum TodosTableRow: Equatable {
     /// Room after the last group.
     case end
 
+    /// By tag a to-do can be in more than one group: its rows are told apart by their group.
     var id: String {
         switch self {
         case .header: "header"
-        case .title(let kind, _): "title\u{0}\(kind.rawValue)"
-        case .todo(let row, _, let editing): editing?.rowID ?? row.id
-        case .newTodo(let kind): "new\u{0}\(kind.rawValue)"
+        case .title(let kind, _): "title\u{0}" + kind.key
+        case .todo(let row, let kind, let editing): kind.slot(editing?.rowID ?? row.id)
+        case .newTodo(let kind): "new\u{0}" + kind.key
         case .end: "end"
         }
+    }
+
+    /// A to-do's own id, whichever group it is in.
+    var rowID: String? {
+        if case .todo(let row, _, let editing) = self { editing?.rowID ?? row.id } else { nil }
     }
 
     var kind: TodoSection.Kind? {
@@ -76,13 +82,15 @@ struct TodosTableActions {
     var header: () -> AnyView
     var editingRow: (TodoRow, TodoSection.Kind, TodoEditing) -> AnyView
     var tick: (TodoRow, TodoSection.Kind) -> Void
-    var edit: (TodoList.Item, Int?) -> Void
+    /// Edits a to-do, the caret so far into its words, in the group it was clicked in.
+    var edit: (TodoList.Item, Int?, TodoSection.Kind) -> Void
     var open: (TodoRow) -> Void
     /// Remind Me, by `rect` of `view`.
     var ask: (TodoRow, NSView, NSRect) -> Void
     /// The row's right-click menu, with Remind Me where it shows.
     var menu: (TodoRow, TodoSection.Kind, @escaping () -> Void) -> [MenuEntry]
-    var select: (TodoRow) -> Void
+    /// Selects a row, by its id in the table.
+    var select: (String) -> Void
     var newTodo: (TodoSection.Kind) -> Void
     var endEditing: () -> Void
     /// True when the key did something.
@@ -204,8 +212,8 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         var ticked: [Int] = []
         for (index, row) in new.rows.enumerated() {
             guard let was = before[row.id] else { continue }
-            let isTicked = new.ticked.contains(row.id)
-            guard was != row || old.ticked.contains(row.id) != isTicked else { continue }
+            let isTicked = row.rowID.map(new.ticked.contains) ?? false
+            guard was != row || (row.rowID.map(old.ticked.contains) ?? false) != isTicked else { continue }
             changed.insert(index)
             layouts[row.id] = nil
             if isTicked { ticked.append(index) }
@@ -225,7 +233,7 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         if new.isListFocused, !old.isListFocused, let window = table.window, window.firstResponder !== table {
             window.makeFirstResponder(table)
         }
-        if let request = new.scroll, request != old.scroll, let row = newIDs.firstIndex(of: request.id) {
+        if let request = new.scroll, request != old.scroll, let row = newIDs.firstIndex(of: request.id) ?? new.rows.firstIndex(where: { $0.rowID == request.id }) {
             scrollToVisible(row)
         }
         DispatchQueue.main.async { [weak self] in
@@ -297,7 +305,7 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         let width = column.width
         switch model.rows[row] {
         case .header: return max(1, headerHosted().height(for: width))
-        case .title(_, let isEmpty): return TodosTitleCell.height(isEmpty: isEmpty)
+        case .title(let kind, let isEmpty): return TodosTitleCell.height(kind, isEmpty: isEmpty)
         case .newTodo: return NewTodoCell.height
         case .end: return 60
         case .todo(let todo, let kind, let editing):
@@ -361,9 +369,10 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
 
     private func layout(of row: TodoRow, kind: TodoSection.Kind) -> TodoCellLayout {
         let width = column.width
-        if let cached = layouts[row.id], cached.width == width { return cached }
+        let id = kind.slot(row.id)
+        if let cached = layouts[id], cached.width == width { return cached }
         let layout = TodoCellLayout(row: row, section: kind, isTicked: model.ticked.contains(row.id), folder: model.folder, width: width)
-        layouts[row.id] = layout
+        layouts[id] = layout
         return layout
     }
 
@@ -379,8 +388,8 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         if let editingHost, editingHost.session === session { return editingHost.hosted }
         let hosted = TodosHosted(actions?.editingRow(row, kind, session) ?? AnyView(EmptyView()))
         hosted.sizeChanged = { [weak self, weak session] in
-            guard let session else { return }
-            self?.hostedSizeChanged(session.rowID)
+            guard let self, let session, let index = self.model.rows.firstIndex(where: { $0.editing === session }) else { return }
+            self.hostedSizeChanged(self.model.rows[index].id)
         }
         editingHost = (session, hosted)
         return hosted
@@ -403,7 +412,7 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         }]
         if case .todo(let item) = row {
             actions.append(NSAccessibilityCustomAction(name: "Edit") { [weak self] in
-                self?.actions?.edit(item, nil)
+                self?.actions?.edit(item, nil, kind)
                 return true
             })
         }
@@ -430,17 +439,19 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
             let point = cell.convert(event.locationInWindow, from: nil)
             let hit = cell.hit(at: point)
             // A circle is a button; anywhere else a press can be the start of a drag to another group.
+            let id = model.rows[index].id
             switch hit?.target {
             case .circle, .lineCircle: break
-            default: guard table.clickOrDrag(event, row: index, id: row.id) else { return }
+            default: guard table.clickOrDrag(event, row: index, id: id) else { return }
             }
-            perform(hit, at: point, on: row, in: kind, cell: cell)
+            perform(hit, at: point, on: row, in: kind, id: id, cell: cell)
         }
     }
 
-    private func perform(_ hit: (target: TodoCellLayout.Target, frame: CGRect)?, at point: NSPoint, on row: TodoRow, in kind: TodoSection.Kind, cell: TodoCell) {
+    private func perform(_ hit: (target: TodoCellLayout.Target, frame: CGRect)?, at point: NSPoint, on row: TodoRow, in kind: TodoSection.Kind,
+                         id: String, cell: TodoCell) {
         guard let actions else { return }
-        guard let hit else { return actions.select(row) }
+        guard let hit else { return actions.select(id) }
         switch hit.target {
         case .circle:
             actions.tick(row, kind)
@@ -449,11 +460,11 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
             // The words read as they are written, unless they have Markdown in them: then the caret goes to the end.
             let plain = Todos.parts(of: item.todo.source)?.words == item.todo.text
             let inWords = CGPoint(x: point.x - hit.frame.minX, y: point.y - hit.frame.minY)
-            actions.edit(item, plain ? TodoText.offset(at: inWords, in: item.todo.text, width: hit.frame.width, size: TodosView.titleSize) : nil)
+            actions.edit(item, plain ? TodoText.offset(at: inWords, in: item.todo.text, width: hit.frame.width, size: TodosView.titleSize) : nil, kind)
         case .lineCircle(let line):
             if case .todo(let item) = row { workspace.toggle(line, under: item) }
         case .line:
-            if case .todo(let item) = row { actions.edit(item, nil) }
+            if case .todo(let item) = row { actions.edit(item, nil, kind) }
         case .when, .place, .info:
             actions.ask(row, cell, hit.frame)
         case .note:
@@ -463,6 +474,9 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
 
     func showMenu(for event: NSEvent) {
         let index = table.row(at: table.convert(event.locationInWindow, from: nil))
+        if model.rows.indices.contains(index), case .title(.tag(let tag), _) = model.rows[index] {
+            return GlassMenu.show(tagMenu(tag, row: index), at: event, in: table)
+        }
         guard model.rows.indices.contains(index), case .todo(let row, let kind, nil) = model.rows[index], let actions,
               let cell = table.view(atColumn: 0, row: index, makeIfNecessary: false) as? TodoCell else { return }
         let entries = actions.menu(row, kind) { [weak cell] in
@@ -470,6 +484,32 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
             actions.ask(row, cell, cell.infoFrame)
         }
         GlassMenu.show(entries, at: event, in: table)
+    }
+
+    // MARK: - A tag's heading
+
+    /// A tag's heading's menu: Rename Tag….
+    private func tagMenu(_ tag: NoteTag, row: Int) -> [MenuEntry] {
+        [MenuEntry("Rename Tag…", "pencil") { [weak self] in self?.askToRename(tag, row: row) }]
+    }
+
+    /// Asks for a tag's new name in a field by its heading; given, the tag is renamed in every note.
+    func askToRename(_ tag: NoteTag, row: Int) {
+        guard row < table.numberOfRows else { return }
+        actions?.endEditing()
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = NSHostingController(rootView: TagRenameField(name: tag.name) { [weak self, weak popover] name in
+            popover?.performClose(nil)
+            if let name { self?.workspace.renameTag(tag, to: name) }
+        })
+        var rect = table.rect(ofRow: row)
+        rect.origin.x = column.x
+        rect.size.width = min(column.width, TodoCellLayout.text(tag.name, TodosTitleCell.font, Theme.text).size().width + 8)
+        rect.origin.y = rect.maxY - TodoCellLayout.lineHeight(TodosTitleCell.font) - 4
+        rect.size.height = TodoCellLayout.lineHeight(TodosTitleCell.font)
+        popover.show(relativeTo: rect, of: table, preferredEdge: .maxY)
     }
 
     // MARK: - Under the pointer
@@ -863,7 +903,14 @@ struct TodoCellLayout {
         let textWidth = max(60, width - textX - 10 - infoSize.width)
         let textEnd = textX + textWidth
 
-        let title = Self.text(row.title, Self.titleFont, isTicked || row.mark == .cancelled ? tertiary : Theme.text, strike: row.mark == .cancelled)
+        let dim = isTicked || row.mark == .cancelled
+        let title = NSMutableAttributedString(attributedString: Self.text(row.title, Self.titleFont, dim ? tertiary : Theme.text, strike: row.mark == .cancelled))
+        // Its tags, but the group's own: under #work, #work says nothing.
+        let chips = row.tags.filter { $0 != section.tag }
+        for tag in chips {
+            title.append(NSAttributedString(string: " ", attributes: [.font: Self.titleFont]))
+            title.append(TodoTagChip.attachment(tag, dim: dim))
+        }
         let titleFrame = CGRect(x: textX, y: 0, width: textWidth, height: Self.measure(title, width: textWidth).height)
         texts.append(Text(string: title, frame: titleFrame))
         // The circle and Remind Me sit on the words' first line: the circle's middle a little above its baseline.
@@ -980,7 +1027,7 @@ struct TodoCellLayout {
             link = moved
         }
         height = ceil(y + shift + Self.padding)
-        label = [row.title, when, row.place?.name, linkName].compactMap { $0 }.joined(separator: ", ")
+        label = ([row.title] + chips.map { "#" + $0.name } + [when, row.place?.name, linkName].compactMap { $0 }).joined(separator: ", ")
     }
 
     static func text(_ string: String, _ font: NSFont, _ color: NSColor, strike: Bool = false,
@@ -1013,6 +1060,40 @@ struct TodoCellLayout {
             .boundingRect(with: CGSize(width: 1000, height: 1000), options: [.usesLineFragmentOrigin, .usesFontLeading]).height
         lineHeights[font] = height
         return height
+    }
+}
+
+/// A tag on a to-do's row: its name in a soft pill after the words, as notes draw tags. Made once per tag.
+@MainActor
+enum TodoTagChip {
+    private static let font = NSFont.systemFont(ofSize: TodosView.metaSize, weight: .medium)
+    private static var images: [String: NSImage] = [:]
+
+    static func attachment(_ tag: NoteTag, dim: Bool) -> NSAttributedString {
+        let attachment = NSTextAttachment()
+        let image = image(tag.name, dim: dim)
+        attachment.image = image
+        // Its middle on the words' middle.
+        let middle = (TodoCellLayout.titleFont.capHeight) / 2
+        attachment.bounds = CGRect(x: 0, y: middle - image.size.height / 2, width: image.size.width, height: image.size.height)
+        return NSAttributedString(attachment: attachment)
+    }
+
+    private static func image(_ name: String, dim: Bool) -> NSImage {
+        let key = (dim ? "-" : "+") + name
+        if let image = images[key] { return image }
+        let lineHeight = TodoCellLayout.lineHeight(font)
+        let width = ceil(TodoCellLayout.text(name, font, .black).size().width) + 12
+        let image = NSImage(size: CGSize(width: width, height: lineHeight + 2), flipped: false) { rect in
+            let color = dim ? Theme.textTertiary : NSColor.controlAccentColor
+            let isDark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            color.withAlphaComponent(dim ? 0.08 : isDark ? 0.18 : 0.1).setFill()
+            NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+            TodoCellLayout.text(name, font, color).draw(at: CGPoint(x: 6, y: (rect.height - lineHeight) / 2))
+            return true
+        }
+        images[key] = image
+        return image
     }
 }
 
@@ -1118,17 +1199,22 @@ final class TodoCircleView: NSView {
     }
 }
 
-/// A group's name; while a to-do is dragged and the group has none, what dropping it there does.
+/// A group's name; while a to-do is dragged and the group has none, what dropping it there does. The group of the
+/// to-dos without a tag has no name: it shows only for that.
 final class TodosTitleCell: NSView {
     static let identifier = NSUserInterfaceItemIdentifier("todosTitle")
-    private static let font = NSFont.systemFont(ofSize: TodosView.sectionSize, weight: .semibold)
+    static let font = NSFont.systemFont(ofSize: TodosView.sectionSize, weight: .semibold)
     private static let hintFont = NSFont.systemFont(ofSize: 13)
     private var kind = TodoSection.Kind.today
     private var isEmpty = false
     private var x: CGFloat = 0
 
-    static func height(isEmpty: Bool) -> CGFloat {
-        22 + TodoCellLayout.lineHeight(font) + 4 + (isEmpty ? 40 : 0)
+    static func height(_ kind: TodoSection.Kind, isEmpty: Bool) -> CGFloat {
+        titleHeight(kind) + (isEmpty ? 40 : 0)
+    }
+
+    private static func titleHeight(_ kind: TodoSection.Kind) -> CGFloat {
+        kind == .untagged ? 8 : 22 + TodoCellLayout.lineHeight(font) + 4
     }
 
     override init(frame: NSRect) {
@@ -1148,7 +1234,8 @@ final class TodosTitleCell: NSView {
         self.kind = kind
         self.isEmpty = isEmpty
         self.x = x
-        setAccessibilityLabel(TodoSection(kind: kind, rows: []).title)
+        let title = TodoSection(kind: kind, rows: []).title
+        setAccessibilityLabel(title.isEmpty ? TodosView.dropHint(kind) : title)
         needsDisplay = true
     }
 
@@ -1157,7 +1244,7 @@ final class TodosTitleCell: NSView {
         title.draw(at: CGPoint(x: x, y: 22))
         guard isEmpty else { return }
         let hint = TodoCellLayout.text(TodosView.dropHint(kind), Self.hintFont, Theme.textTertiary)
-        let top = 22 + TodoCellLayout.lineHeight(Self.font) + 4
+        let top = Self.titleHeight(kind)
         hint.draw(at: CGPoint(x: x + TodoCircle.side + 10, y: top + (40 - hint.size().height) / 2))
     }
 }
@@ -1184,7 +1271,8 @@ final class NewTodoCell: NSView, TodosHoverable {
 
     func configure(_ kind: TodoSection.Kind, x: CGFloat) {
         self.x = x
-        setAccessibilityLabel("New To-do in \(TodoSection(kind: kind, rows: []).title)")
+        let title = TodoSection(kind: kind, rows: []).title
+        setAccessibilityLabel(title.isEmpty ? "New To-do" : "New To-do in \(title)")
         needsDisplay = true
     }
 
@@ -1286,4 +1374,22 @@ struct TodoEditingRow: View {
             .onChange(of: focusBox.value) { _, new in if focus != new { focus = new } }
     }
 }
+/// A tag's new name, by its heading: Return renames it, Escape leaves it.
+private struct TagRenameField: View {
+    @State var name: String
+    let done: (String?) -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("Tag", text: $name)
+            .textFieldStyle(.roundedBorder)
+            .focused($focused)
+            .frame(width: 200)
+            .padding(10)
+            .onSubmit { done(name) }
+            .onExitCommand { done(nil) }
+            .onAppear { focused = true }
+    }
+}
+
 #endif
