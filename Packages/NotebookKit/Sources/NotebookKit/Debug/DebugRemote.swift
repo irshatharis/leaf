@@ -1331,6 +1331,12 @@ enum DebugRemote {
             NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: type == .leftMouseUp ? 0 : 1)
         }
+        // A right click on an AppKit view: the menu it gives for one, as AppKit asks for it.
+        if right, end == nil, let down = event(.rightMouseDown, location, clicks: 1) {
+            if let menu = target.menu(for: down) { NSMenu.popUpContextMenu(menu, with: down, for: target) }
+            log("rightclick \(Int(point.x)),\(Int(point.y)) on \(type(of: target))")
+            return
+        }
         // A button over the note (a code block's copy button) tracks clicks with a gesture recognizer, which only sees
         // events the window delivers to a key window: press it the way accessibility does.
         if let button = target as? NSButton, button.superview is NSTextView, end == nil, !right {
