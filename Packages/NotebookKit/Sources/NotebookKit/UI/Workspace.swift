@@ -427,6 +427,11 @@ public final class Workspace: NSObject {
         tellAboutUnsavedNotes()
         let last = temporaryLocations ? nil : UserDefaults.standard.string(forKey: "lastOpened").map(Self.rerooted)
         locationsChanged(resolving: true, reading: last.map { [$0] } ?? [])
+        if dailyNotes?.opensOnStartup == true {
+            resolveKeptFiles(thenOpen: nil)
+            openTodaysNote()
+            return
+        }
         // A kept file opens once its bookmark has given access to it again (`resolveKeptFiles`).
         let keptLast = last.map { URL(fileURLWithPath: $0) }.flatMap { isKept($0) ? $0 : nil }
         resolveKeptFiles(thenOpen: keptLast)

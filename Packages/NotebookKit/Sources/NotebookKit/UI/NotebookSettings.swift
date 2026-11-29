@@ -190,6 +190,15 @@ public final class NotebookSettings {
         didSet { UserDefaults.standard.set(asksBeforeDeletingNotes, forKey: "asksBeforeDeletingNotes") }
     }
 
+    /// Daily notes as you set them. Nil until you change one: Obsidian's of a vault you opened are used meanwhile, or
+    /// the standard ones (`DailyNotes.resolved`).
+    public var dailyNotes: DailyNotes? {
+        didSet {
+            guard dailyNotes != oldValue else { return }
+            UserDefaults.standard.set(dailyNotes.flatMap { try? JSONEncoder().encode($0) }, forKey: "dailyNotes")
+        }
+    }
+
     #if os(macOS)
     /// Spelling in notes, as Edit › Spelling and Grammar sets it for every note: underlined as you type, grammar with
     /// it, and corrected as you go.
@@ -260,6 +269,7 @@ public final class NotebookSettings {
         paper = PaperStyle(rawValue: defaults.string(forKey: "paper") ?? "") ?? .lined
         paperSize = PaperSize(rawValue: defaults.string(forKey: "paperSize") ?? "") ?? .regional
         showsTodos = defaults.object(forKey: "showsTodos") as? Bool ?? true
+        dailyNotes = defaults.data(forKey: "dailyNotes").flatMap { try? JSONDecoder().decode(DailyNotes.self, from: $0) }
         #if os(macOS)
         checksSpelling = defaults.object(forKey: "checksSpelling") as? Bool ?? true
         checksGrammar = defaults.bool(forKey: "checksGrammar")

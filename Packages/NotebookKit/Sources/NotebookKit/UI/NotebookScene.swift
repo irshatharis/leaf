@@ -164,6 +164,18 @@ public struct NotebookScene: Scene {
                         .disabled(workspace.locations.isEmpty)
                 }
                 Divider()
+                Button { workspace.inMainWindow { workspace.openTodaysNote() } } label: { Label("Today’s Daily Note", systemImage: "calendar") }
+                    .keyboardShortcut("d", modifiers: [.command, .shift])
+                    .disabled(workspace.locations.isEmpty)
+                Button { workspace.inMainWindow { workspace.openDailyNote(.previous) } } label: {
+                    Label("Previous Daily Note", systemImage: "calendar.day.timeline.left")
+                }
+                .disabled(workspace.locations.isEmpty)
+                Button { workspace.inMainWindow { workspace.openDailyNote(.next) } } label: {
+                    Label("Next Daily Note", systemImage: "calendar.day.timeline.right")
+                }
+                .disabled(workspace.locations.isEmpty)
+                Divider()
                 Button { workspace.inMainWindow { workspace.goBack() } } label: { Label("Back", systemImage: "chevron.backward") }
                     .keyboardShortcut("[", modifiers: .command)
                     .disabled(!workspace.canGoBack)
@@ -326,6 +338,7 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape", value: "general") { GeneralSettings(workspace: workspace) }
             Tab("Text", systemImage: "textformat", value: "text") { TextSettings() }
             Tab("Sidebar", systemImage: "sidebar.left", value: "sidebar") { SidebarSettings() }
+            Tab("Daily Notes", systemImage: "calendar", value: "daily") { DailyNotesSettings(workspace: workspace) }
         }
         .frame(width: 540, height: 460)
     }

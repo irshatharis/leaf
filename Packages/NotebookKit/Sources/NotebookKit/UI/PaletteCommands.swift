@@ -171,6 +171,14 @@ extension Workspace {
             list.append(PaletteCommand(id: "todos", title: "To-dos", symbol: "checklist", section: go, keys: ["⇧", "⌘", "R"],
                                        keywords: ["reminders", "tasks", "checklist", "today", "due"]) { [self] in showTodos() })
         }
+        if !locations.isEmpty {
+            list.append(PaletteCommand(id: "daily-today", title: "Open Today’s Daily Note", symbol: "calendar", section: go, keys: ["⇧", "⌘", "D"],
+                                       keywords: ["daily", "journal", "todays", "date"]) { [self] in openTodaysNote() })
+            list.append(PaletteCommand(id: "daily-previous", title: "Open Previous Daily Note", symbol: "calendar.day.timeline.left", section: go,
+                                       keywords: ["daily", "journal", "yesterday"]) { [self] in openDailyNote(.previous) })
+            list.append(PaletteCommand(id: "daily-next", title: "Open Next Daily Note", symbol: "calendar.day.timeline.right", section: go,
+                                       keywords: ["daily", "journal", "tomorrow"]) { [self] in openDailyNote(.next) })
+        }
         if canGoBack {
             list.append(PaletteCommand(id: "back", title: "Back", symbol: "chevron.backward", section: go, keys: ["⌘", "["]) { [self] in goBack() })
         }

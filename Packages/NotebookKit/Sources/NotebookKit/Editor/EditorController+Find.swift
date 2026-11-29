@@ -13,6 +13,8 @@ public enum NotePlace: Equatable, Sendable {
     case asset(String)
     /// A to-do: its line then, and what it said, to find it after the note changed.
     case todo(line: Int, source: String)
+    /// The end of a line, by its number: where a new daily note's template leaves room to write.
+    case line(Int)
 }
 
 extension EditorController {
@@ -48,6 +50,8 @@ extension EditorController {
         case .todo(let line, let source):
             guard let index = todoLine(source, near: line) else { return reveal(.words(source)) }
             reveal(NSRange(location: todoWordsEnd(line: index), length: 0))
+        case .line(let index):
+            reveal(NSRange(location: document.lines[safe: index]?.range.upperBound ?? storage.length, length: 0))
         }
         return true
     }
