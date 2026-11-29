@@ -203,9 +203,11 @@ extension Workspace {
             })
         }
         #if os(macOS)
-        list.append(PaletteCommand(id: "header", title: NotebookSettings.shared.showsHeader ? "Hide Header" : "Show Header",
-                                   symbol: "menubar.rectangle", section: view, keywords: ["toolbar", "title bar", "traffic lights", "toggle"]) {
-            NotebookSettings.shared.showsHeader.toggle()
+        let header = NotebookSettings.shared.headerMode
+        list.append(PaletteCommand(id: "header", title: header == .always ? "Show Header on Hover" : "Always Show Header",
+                                   symbol: "menubar.rectangle", section: view,
+                                   keywords: ["toolbar", "title bar", "traffic lights", "toggle", "hide header", "show header"]) {
+            NotebookSettings.shared.headerMode = header == .always ? .onHover : .always
         })
         #endif
         if hasHiddenFolders {

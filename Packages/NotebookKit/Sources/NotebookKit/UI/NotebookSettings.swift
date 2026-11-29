@@ -114,9 +114,9 @@ public final class NotebookSettings {
         didSet { changedSidebar("foldersFirst", foldersFirst) }
     }
 
-    /// The window's header (traffic lights and toolbar) stays shown; off, it shows only while the pointer is at the top.
-    public var showsHeader: Bool {
-        didSet { UserDefaults.standard.set(showsHeader, forKey: "showsHeader") }
+    /// The window's header, its traffic lights and toolbar: always there, or only while the pointer is at the top.
+    public var headerMode: HeaderMode {
+        didSet { UserDefaults.standard.set(headerMode.rawValue, forKey: "headerMode") }
     }
 
     /// How the files in each folder are sorted: by name, or newest first by when they were edited or made.
@@ -256,7 +256,7 @@ public final class NotebookSettings {
         showsOnlyNotes = defaults.bool(forKey: "showsOnlyNotes")
         dimsOtherFiles = defaults.bool(forKey: "dimsOtherFiles")
         foldersFirst = defaults.object(forKey: "foldersFirst") as? Bool ?? true
-        showsHeader = defaults.object(forKey: "showsHeader") as? Bool ?? false
+        headerMode = HeaderMode(rawValue: defaults.string(forKey: "headerMode") ?? "") ?? .always
         fileColors = (defaults.dictionary(forKey: "fileColors") as? [String: Int] ?? [:]).reduce(into: [:]) { colors, saved in
             if let kind = FileKind(rawValue: saved.key), kind != .folder, let color = FolderColor(rawValue: saved.value) { colors[kind] = color }
         }
@@ -367,4 +367,18 @@ public extension Notification.Name {
     static let notebookTypographyChanged = Notification.Name("NotebookTypographyChanged")
     static let notebookSidebarOptionsChanged = Notification.Name("NotebookSidebarOptionsChanged")
     static let notebookSpellingChanged = Notification.Name("NotebookSpellingChanged")
+}
+
+/// How the window shows its header: always, or as a clean page that shows it while the pointer is at the top.
+public enum HeaderMode: String, CaseIterable, Identifiable, Sendable {
+    case always, onHover
+
+    public var id: String { rawValue }
+
+    public var name: String {
+        switch self {
+        case .always: "Always Shown"
+        case .onHover: "Show on Hover"
+        }
+    }
 }

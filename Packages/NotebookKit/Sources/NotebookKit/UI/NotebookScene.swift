@@ -386,6 +386,7 @@ struct GeneralSettings: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
+            HeaderSettings()
             Section("Search") {
                 LabeledContent("Indexed") {
                     Text(workspace.index.isBuilding ? "Reading your files…" : "\(workspace.index.count) files")
@@ -394,6 +395,21 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+struct HeaderSettings: View {
+    @Bindable private var settings = NotebookSettings.shared
+
+    var body: some View {
+        Section("Window") {
+            Picker("Header", selection: $settings.headerMode) {
+                ForEach(HeaderMode.allCases) { Text($0.name).tag($0) }
+            }
+            Text("Show on Hover keeps the page clean: the traffic lights and toolbar come in when the pointer reaches the top of the window.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
     }
 }
 #endif

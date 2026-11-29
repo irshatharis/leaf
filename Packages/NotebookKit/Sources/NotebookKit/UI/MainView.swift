@@ -34,28 +34,25 @@ struct MainView: View {
     @Bindable var workspace: Workspace
     @Environment(\.openSettings) private var openSettings
     @State private var settings = NotebookSettings.shared
-    @State private var headerPeek = false
-
-    private var headerVisible: Bool { settings.showsHeader || headerPeek }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $workspace.columnVisibility) {
             SidebarOutline(workspace: workspace)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+                .underHeader(settings.headerMode)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
         } detail: {
-            DetailColumn(workspace: workspace)
+            DetailColumn(workspace: workspace, headerMode: settings.headerMode)
                 .inspector(isPresented: $workspace.showsOutline) {
                     OutlinePanel(workspace: workspace)
+                        .underHeader(settings.headerMode)
                         .inspectorColumnWidth(min: 200, ideal: 240, max: 360)
                 }
                 .toolbar { DocumentToolbar(workspace: workspace) }
                 .toolbar(removing: .title)
         }
         .navigationTitle(workspace.currentTitle)
-        .toolbarVisibility(headerVisible ? .visible : .hidden, for: .windowToolbar)
-        .background(WindowChrome(showsHeader: headerVisible, peek: $headerPeek,
-                                 back: { workspace.goBack() }, forward: { workspace.goForward() }))
-        .animation(Theme.slide, value: headerVisible)
+        .background(WindowChrome(mode: settings.headerMode, back: { workspace.goBack() }, forward: { workspace.goForward() })
+            .ignoresSafeArea())
         .overlay { PaletteHost(workspace: workspace, actions: paletteActions) }
         .alert(conflictTitle, isPresented: Binding(get: { workspace.note?.conflict != nil }, set: { _ in }), presenting: workspace.note?.conflict) { _ in
             Button("Keep Both") { workspace.resolveConflict(.keepBoth) }
@@ -82,70 +79,138 @@ struct MainView: View {
     }
 }
 
-/// The window's title bar without a title, its traffic lights shown with the header. With the header hidden, moving
-/// the pointer to the window's top edge shows it until the pointer leaves the header. Keys as in Neovim: ⌃O and ⌃I go
-/// back and forward, ⌃N and ⌃P act as the down and up arrows in every list.
+private extension View {
+    /// With the header shown on hover, a sidebar starts at the top of the window and the header comes in over it, so
+    /// nothing moves as it shows and hides.
+    func underHeader(_ mode: HeaderMode) -> some View {
+        padding(.top, mode == .onHover ? 10 : 0)
+            .ignoresSafeArea(.container, edges: mode == .onHover ? .top : [])
+    }
+}
+
+/// The window's title bar without a title. Its header, the traffic lights and toolbar, is always shown or comes in
+/// while the pointer is at the top edge (`HeaderHover`). Keys as in Neovim: ⌃O and ⌃I go back and forward, ⌃N and ⌃P
+/// act as the down and up arrows in every list.
 private struct WindowChrome: NSViewRepresentable {
-    let showsHeader: Bool
-    @Binding var peek: Bool
+    let mode: HeaderMode
     let back: () -> Void
     let forward: () -> Void
 
-    final class Coordinator {
-        var monitor: Any?
-        var keys: Any?
-        var back: () -> Void = {}
-        var forward: () -> Void = {}
-        deinit {
-            if let monitor { NSEvent.removeMonitor(monitor) }
-            if let keys { NSEvent.removeMonitor(keys) }
+    func makeNSView(context: Context) -> HeaderZoneView { HeaderZoneView() }
+
+    func updateNSView(_ view: HeaderZoneView, context: Context) {
+        view.back = back
+        view.forward = forward
+        view.mode = mode
+    }
+}
+
+/// Covers the window, under everything and never hit, to watch a strip along its top edge with one tracking area. The
+/// header is the title bar's view, which holds the traffic lights and the toolbar, so they fade together.
+final class HeaderZoneView: NSView {
+    let hover = HeaderHover()
+    var back: () -> Void = {}
+    var forward: () -> Void = {}
+    var mode = HeaderMode.always {
+        didSet {
+            guard mode != oldValue else { return }
+            hover.reset()
+            updateTrackingAreas()
+            showHeader(mode == .always, animated: true)
+        }
+    }
+    private var zone: NSTrackingArea?
+    private var keys: Any?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        hover.onChange = { [weak self] shown in self?.showHeader(shown, animated: true) }
+        hover.pointer = { [weak self] in
+            guard let window = self?.window else { return nil }
+            return self?.fromTop(window.mouseLocationOutsideOfEventStream)
+        }
+        hover.holdsOpen = { [weak self] in self?.window?.childWindows?.contains(where: \.isVisible) == true }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    deinit {
+        if let keys { NSEvent.removeMonitor(keys) }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window else { return }
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.styleMask.insert(.fullSizeContentView)
+        showHeader(mode == .always, animated: false)
+        // The title bar may not be there yet as the window first shows.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            showHeader(mode == .always || hover.isShown, animated: false)
+            updateTrackingAreas()
+        }
+        if keys == nil { watchKeys() }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let zone { removeTrackingArea(zone) }
+        zone = nil
+        guard mode == .onHover, let window, let content = window.contentView else { return }
+        hover.headerHeight = content.bounds.height - window.contentLayoutRect.maxY
+        let strip = NSRect(x: 0, y: content.bounds.height - hover.zoneHeight, width: content.bounds.width, height: hover.zoneHeight)
+        let area = NSTrackingArea(rect: convert(strip, from: nil), options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        zone = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { hover.entered() }
+    override func mouseMoved(with event: NSEvent) { hover.moved(fromTop: fromTop(event.locationInWindow)) }
+    override func mouseExited(with event: NSEvent) { hover.exited(fromTop: fromTop(event.locationInWindow)) }
+
+    private func fromTop(_ point: NSPoint) -> CGFloat {
+        (window?.contentView?.bounds.height ?? 0) - point.y
+    }
+
+    /// The title bar's view, which AppKit gives the traffic lights and the toolbar.
+    var header: NSView? { window?.standardWindowButton(.closeButton)?.superview }
+
+    private func showHeader(_ shown: Bool, animated: Bool) {
+        guard let header else { return }
+        if shown { header.isHidden = false }
+        guard animated else {
+            header.alphaValue = shown ? 1 : 0
+            header.isHidden = !shown
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = HeaderHover.fade
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            header.animator().alphaValue = shown ? 1 : 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                // Hidden, the toolbar's buttons can't be clicked where they no longer show.
+                guard let self, self.mode == .onHover, !self.hover.isShown else { return }
+                header.isHidden = true
+            }
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> NSView { NSView() }
-
-    func updateNSView(_ view: NSView, context: Context) {
-        context.coordinator.back = back
-        context.coordinator.forward = forward
-        DispatchQueue.main.async {
-            guard let window = view.window else { return }
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.styleMask.insert(.fullSizeContentView)
-            let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
-            if showsHeader { buttons.forEach { $0.isHidden = false } }
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.2
-                buttons.forEach { $0.animator().alphaValue = showsHeader ? 1 : 0 }
-            }, completionHandler: {
-                if !showsHeader { buttons.forEach { $0.isHidden = true } }
-            })
-            guard context.coordinator.monitor == nil else { return }
-            let coordinator = context.coordinator
-            coordinator.keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak window] event in
-                guard let window, event.window === window,
-                      event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .control else { return event }
-                switch event.charactersIgnoringModifiers {
-                case "o": coordinator.back(); return nil
-                case "i": coordinator.forward(); return nil
-                case "n": return Self.arrow(NSDownArrowFunctionKey, keyCode: 125, like: event)
-                case "p": return Self.arrow(NSUpArrowFunctionKey, keyCode: 126, like: event)
-                default: return event
-                }
-            }
-            window.acceptsMouseMovedEvents = true
-            let peek = $peek
-            context.coordinator.monitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak window] event in
-                guard let window, event.window === window, let content = window.contentView else { return event }
-                let fromTop = content.bounds.height - event.locationInWindow.y
-                if fromTop <= 4, !peek.wrappedValue {
-                    peek.wrappedValue = true
-                } else if fromTop > 60, peek.wrappedValue {
-                    peek.wrappedValue = false
-                }
-                return event
+    private func watchKeys() {
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let window, event.window === window,
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .control else { return event }
+            switch event.charactersIgnoringModifiers {
+            case "o": back(); return nil
+            case "i": forward(); return nil
+            case "n": return Self.arrow(NSDownArrowFunctionKey, keyCode: 125, like: event)
+            case "p": return Self.arrow(NSUpArrowFunctionKey, keyCode: 126, like: event)
+            default: return event
             }
         }
     }
@@ -324,6 +389,7 @@ struct MoreMenu: View {
 
 struct DetailColumn: View {
     let workspace: Workspace
+    var headerMode = HeaderMode.always
 
     var body: some View {
         Group {
@@ -333,7 +399,7 @@ struct DetailColumn: View {
                 if workspace.note != nil {
                     // The wait for a note still in iCloud shows below the toolbar, as a PDF's does.
                     ZStack {
-                        NoteEditorView(editor: workspace.editor)
+                        NoteEditorView(editor: workspace.editor, topInset: headerMode == .always ? NoteEditorView.underToolbar : 0)
                             .ignoresSafeArea(.container, edges: .top)
                         NoteWaitingView(note: workspace.note)
                     }
@@ -371,12 +437,17 @@ struct DetailColumn: View {
     }
 }
 
-/// The note fills the column and scrolls under the toolbar; AppKit starts it just below.
+/// The note fills the column and scrolls under the toolbar. With the header always shown, its title starts below the
+/// toolbar's buttons; shown on hover, the header comes in over it.
 struct NoteEditorView: NSViewRepresentable {
     let editor: EditorController
+    var topInset: CGFloat = 0
+
+    /// With the title's own room above it, this clears the toolbar's buttons.
+    static let underToolbar: CGFloat = 20
 
     func makeNSView(context: Context) -> NSView { editor.view }
-    func updateNSView(_ view: NSView, context: Context) {}
+    func updateNSView(_ view: NSView, context: Context) { editor.setTopInset(topInset) }
 }
 
 // MARK: - Outline
