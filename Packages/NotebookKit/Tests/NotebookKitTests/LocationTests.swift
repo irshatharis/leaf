@@ -298,7 +298,7 @@ final class LocationTests: XCTestCase {
         window.contentView!.addSubview(sidebar.scrollView)
         window.layoutIfNeeded()
         let outline = sidebar.outline
-        XCTAssertEqual(outline.numberOfRows, 8, "Search, then two sections, iCloud Drive’s open, then Open Folder")
+        XCTAssertEqual(outline.numberOfRows, 9, "Search and To-dos, then two sections, iCloud Drive’s open, then Open Folder")
         let openFolderRow = outline.numberOfRows - 1
         let openFolder = try XCTUnwrap(outline.item(atRow: openFolderRow) as? SidebarEntry)
         XCTAssertTrue(openFolder.isOpenFolder, "Open Folder last of all, after the files")

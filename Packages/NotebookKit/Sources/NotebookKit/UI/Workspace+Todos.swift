@@ -29,6 +29,9 @@ extension Workspace {
     /// The to-dos changed: their notifications follow a moment later, so a pause in typing doesn't schedule them
     /// again each time.
     func todosChanged() {
+        #if os(macOS)
+        sidebar?.todosChanged()
+        #endif
         watchForDueReminders()
         todoScheduling?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.scheduleTodoNotifications() }
@@ -51,10 +54,10 @@ extension Workspace {
         editor.refreshTodoPills()
     }
 
-    /// To-dos shows next to the sidebar: no row is selected.
+    /// To-dos shows next to the sidebar: its row is selected there.
     func sidebarSelectList() {
         #if os(macOS)
-        sidebar?.selectNoRow()
+        sidebar?.selectTodos()
         #endif
     }
 

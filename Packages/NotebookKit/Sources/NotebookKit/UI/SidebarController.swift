@@ -2,12 +2,14 @@
 import AppKit
 import SwiftUI
 
-/// A row in the sidebar that isn't a file in a tree: a section title, Search, or Open Folder.
+/// A row in the sidebar that isn't a file in a tree: a section title, Search, To-dos, or Open Folder.
 final class SidebarEntry: NSObject {
     enum Kind {
         case header(String, location: UUID?)
         /// Opens ⌘K, as Search does at the top of Notion's sidebar; never selected.
         case search
+        /// Shows the To-dos page, with how many are open; selected while it shows.
+        case todos
         /// Open Folder, the last row: it scrolls with the files, so it shows once you reach the end of them, as at the
         /// end of the iPhone's list, rather than staying at the bottom of the window. Never selected; a folder dropped
         /// on it is opened, as below the sections.
@@ -27,9 +29,10 @@ final class SidebarEntry: NSObject {
         return false
     }
 
-    var isSearch: Bool {
-        if case .search = kind { return true }
-        return false
+    /// Search, To-dos and Open Folder: a click does what they say. Nothing is dropped on them, and they have no menu.
+    var isButton: Bool {
+        if case .header = kind { return false }
+        return true
     }
 
     var isOpenFolder: Bool {
@@ -124,7 +127,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
 
     /// The main window opened again (it had been closed): what is open shows selected, as when the window closed.
     private func revealCurrent() {
-        if workspace.showsTodos { return selectNoRow() }
+        if workspace.showsTodos { return selectTodos() }
         guard let url = workspace.selectedFolder ?? workspace.currentURL else { return }
         reveal(url, select: true)
         // Scrolled to once the sidebar has its size in the window.
@@ -173,13 +176,15 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         reload(shown)
     }
 
-    /// Search, first of all; Open Folder last of all.
+    /// Search, first of all, then To-dos while it is on in Settings; Open Folder last of all.
     private let searchEntry = SidebarEntry(.search)
+    private let todosEntry = SidebarEntry(.todos)
     private let openFolderEntry = SidebarEntry(.openFolder)
 
     private func rebuildTop() {
         visible = [:]
         var items: [AnyObject] = [searchEntry]
+        if NotebookSettings.shared.showsTodos { items.append(todosEntry) }
         for location in workspace.locations {
             let files = workspace.root(for: location).map { visibleChildren(of: $0) } ?? []
             items.append(SidebarEntry(.header(location.name, location: location.id), children: files))
@@ -212,6 +217,12 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         expandSections()
         restoreExpansion(expanded)
         selectCurrent()
+    }
+
+    /// The to-dos changed: To-dos' count follows.
+    func todosChanged() {
+        let row = outline.row(forItem: todosEntry)
+        if row >= 0 { outline.reloadData(forRowIndexes: [row], columnIndexes: [0]) }
     }
 
     /// What the rows show changed, not which rows there are: a reminder was set or done.
@@ -434,15 +445,20 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         outline.scrollRowToVisible(row)
     }
 
-    /// The folder you selected, or else the open file, scrolled to unless `scrolling` is false; with To-dos shown, no
+    /// The folder you selected, or else the open file, scrolled to unless `scrolling` is false; with To-dos shown, its
     /// row.
     private func selectCurrent(scrolling: Bool = true) {
-        if workspace.showsTodos { return selectNoRow() }
+        if workspace.showsTodos { return selectTodos() }
         guard let current = workspace.selectedFolder ?? workspace.currentURL, let node = workspace.node(for: current, reading: false) else { return }
         selectRow(for: node, scrolling: scrolling)
     }
 
-    /// To-dos is shown: no row is selected.
+    /// To-dos is shown: its row is selected, and no file's.
+    func selectTodos() {
+        selectRow(for: todosEntry)
+    }
+
+    /// A file in no folder of the sidebar is open: no row is selected.
     func selectNoRow() {
         guard outline.selectedRow >= 0 else { return }
         isSelectingProgrammatically = true
@@ -450,8 +466,8 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         isSelectingProgrammatically = false
     }
 
-    private func selectRow(for node: FileNode, scrolling: Bool = true) {
-        let row = outline.row(forItem: node)
+    private func selectRow(for item: AnyObject, scrolling: Bool = true) {
+        let row = outline.row(forItem: item)
         guard row >= 0 else { return }
         isSelectingProgrammatically = true
         outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
@@ -502,14 +518,14 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let entry = item as? SidebarEntry else { return true }
-        return !entry.isHeader && !entry.isSearch && !entry.isOpenFolder
+        return !entry.isHeader && !entry.isButton
     }
 
     /// Open Folder with room above it; every other row as tall as the source list makes them.
     func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
         guard let entry = item as? SidebarEntry else { return outlineView.rowHeight }
         switch entry.kind {
-        case .header, .search: return outlineView.rowHeight
+        case .header, .search, .todos: return outlineView.rowHeight
         case .openFolder: return outlineView.rowHeight + SidebarOutlineView.openFolderGap
         }
     }
@@ -543,8 +559,13 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         }
         let cell = outlineView.makeView(withIdentifier: SidebarFileCell.identifier, owner: nil) as? SidebarFileCell ?? SidebarFileCell()
         cell.label.delegate = self
-        if (item as? SidebarEntry)?.isSearch == true {
+        if case .search = (item as? SidebarEntry)?.kind {
             cell.configureSearch { [weak self] in self?.workspace.openFiles() }
+            cell.setButtons(more: nil, add: nil)
+            return cell
+        }
+        if case .todos = (item as? SidebarEntry)?.kind {
+            cell.configureTodos(open: workspace.todos.items.count) { [weak self] in self?.workspace.showTodos() }
             cell.setButtons(more: nil, add: nil)
             return cell
         }
@@ -784,7 +805,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
     func fill(_ menu: NSMenu, row: Int) {
         menu.removeAllItems()
         let item = row >= 0 ? outline.item(atRow: row) : nil
-        if let entry = item as? SidebarEntry, entry.isSearch || entry.isOpenFolder { return }
+        if let entry = item as? SidebarEntry, entry.isButton { return }
         if let entry = item as? SidebarEntry, case .header(_, let locationID) = entry.kind, let locationID,
            let location = workspace.locations.first(where: { $0.id == locationID }) {
             add(menu, "New Note", "square.and.pencil") { [weak self] in self?.workspace.newNote(in: location.url) }
@@ -898,7 +919,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
             outlineView.setDropItem(nil, dropChildIndex: NSOutlineViewDropOnItemIndex)
             return info.draggingSourceOperationMask.contains(.link) ? .link : .generic
         }
-        if let entry = item as? SidebarEntry, entry.isSearch || entry.isOpenFolder { return [] }
+        if let entry = item as? SidebarEntry, entry.isButton { return [] }
         guard let folder = dropFolder(for: item) else { return [] }
         guard !urls.isEmpty, !urls.contains(where: { folder.path == $0.path || folder.path.hasPrefix($0.path + "/") }) else { return [] }
         if let node = folderNode(for: item) { outlineView.setDropItem(node, dropChildIndex: NSOutlineViewDropOnItemIndex) }
@@ -974,15 +995,15 @@ final class SidebarOutlineView: NSOutlineView {
             controller?.toggle(section: entry)
             return
         }
-        // Search opens ⌘K and is never selected: what is open stays selected below it.
-        if row >= 0, let entry = item(atRow: row) as? SidebarEntry, entry.isSearch {
-            controller?.workspace.openFiles()
-            return
-        }
-        // So does Open Folder, which asks for a folder to show.
-        if row >= 0, let entry = item(atRow: row) as? SidebarEntry, entry.isOpenFolder {
-            controller?.workspace.chooseLocation(iCloud: false)
-            return
+        // Search opens ⌘K and is never selected: what is open stays selected below it. Open Folder asks for a folder to
+        // show. To-dos shows its page, and is selected while it shows.
+        if row >= 0, let entry = item(atRow: row) as? SidebarEntry {
+            switch entry.kind {
+            case .search: return controller?.workspace.openFiles() ?? ()
+            case .todos: return controller?.workspace.showTodos() ?? ()
+            case .openFolder: return controller?.workspace.chooseLocation(iCloud: false) ?? ()
+            case .header: break
+            }
         }
         if row >= 0, let node = item(atRow: row) as? FileNode, node.isFolder,
            event.modifierFlags.intersection([.command, .shift]).isEmpty,
@@ -1105,7 +1126,7 @@ final class SidebarOutlineView: NSOutlineView {
         guard let entry = item(atRow: row) as? SidebarEntry else { return frame }
         let rowFrame = rect(ofRow: row)
         switch entry.kind {
-        case .search:
+        case .search, .todos:
             frame.origin.x -= Self.searchShift
             frame.size.width = rowFrame.maxX - (frame.minX - rowFrame.minX) - frame.minX
         case .openFolder:
@@ -1565,6 +1586,30 @@ final class SidebarFileCell: NSTableCellView {
         updateTint()
         toolTip = "Search notes, files and pictures (⌘K)"
         setAccessibilityLabel("Search")
+        updateButtons()
+    }
+
+    /// To-dos below Search: a checklist, and how many to-dos are open where Search has ⌘P, as a folder counts its files.
+    /// `press` shows the To-dos page.
+    func configureTodos(open: Int, press: @escaping () -> Void) {
+        label.stringValue = "To-dos"
+        label.textColor = .labelColor
+        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular, scale: .large)
+        icon.alphaValue = 1
+        icon.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
+        tint = .controlAccentColor
+        accessory.image = nil
+        isOverdue = false
+        self.press = press
+        count.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+        countColor = .secondaryLabelColor
+        count.stringValue = open > 0 ? "\(open)" : ""
+        countEnd.constant = Self.searchShortcutInset
+        shownCount = open > 0
+        count.isHidden = !shownCount
+        updateTint()
+        toolTip = "To-dos (⇧⌘R)"
+        setAccessibilityLabel(open > 0 ? "To-dos, \(open) open" : "To-dos")
         updateButtons()
     }
 

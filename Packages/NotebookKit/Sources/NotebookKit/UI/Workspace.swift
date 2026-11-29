@@ -1588,6 +1588,7 @@ public final class Workspace: NSObject {
         }
         scheduleTodoNotifications()
         #if os(macOS)
+        sidebar?.reloadSections()
         editor.updateTodoBellForPointer()
         #endif
     }
