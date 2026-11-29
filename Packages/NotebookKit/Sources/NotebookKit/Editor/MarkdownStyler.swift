@@ -726,6 +726,11 @@ enum MarkdownStyler {
                 restyleFont(s, span.content) { $0.resized(($0.pointSize * 0.75).rounded()) }
                 s.addAttribute(.baselineOffset, value: span.kind == .superscript ? 6 : -2, range: span.content)
                 markers(s, span)
+            case .tag:
+                // Tinted on a soft pill, as Obsidian draws a tag, its # fainter.
+                s.addAttribute(.foregroundColor, value: Theme.accent, range: span.range)
+                s.addAttribute(.foregroundColor, value: Theme.accent.withAlphaComponent(0.55), range: NSRange(location: span.range.location, length: 1))
+                s.addAttribute(.notebookDecoration, value: Decoration(.tag), range: span.range)
             case .todoMark(let mark):
                 guard case .listItem(let item) = line.kind else { continue }
                 todoPill(s, text: text, span: span, mark: mark, done: item.checked, line: line)
