@@ -226,3 +226,76 @@ private struct FileColorList: View {
     }
 }
 #endif
+
+/// Daily notes, as Obsidian's Daily notes plugin sets them: where they go, the date their names are, the template
+/// they start from, and whether today's opens at launch. Folder and template are typed, as in Obsidian: the folder
+/// needn't be there yet, and is made with the first note.
+struct DailyNotesSettings: View {
+    let workspace: Workspace
+    @Bindable private var settings = NotebookSettings.shared
+
+    var body: some View {
+        Form {
+            if let daily = workspace.dailyNotes {
+                Section {
+                    if workspace.locations.count > 1 {
+                        Picker("Location", selection: field(\.location, daily)) {
+                            ForEach(workspace.locations) { Text($0.name).tag($0.url.path) }
+                        }
+                    }
+                    TextField("Folder", text: field(\.folder, daily), prompt: Text("Top level"))
+                    TextField("Date format", text: field(\.format, daily), prompt: Text(DailyNotes.standardFormat))
+                    LabeledContent("Today’s note") {
+                        let url = daily.url(for: Date())
+                        Text(workspace.place(of: daily.locationURL) + daily.relativePath(of: url).split(separator: "/").map { " › " + $0 }.joined())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                } footer: {
+                    Text("The date in Moment.js letters, as in Obsidian: YYYY, MM, DD, ddd, MMMM, Do. A slash makes folders, as in YYYY/MM/YYYY-MM-DD.")
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    TextField("Template", text: Binding(get: { daily.template ?? "" }, set: { template in
+                        update(daily) { $0.template = template.isEmpty ? nil : template }
+                    }), prompt: Text("None"))
+                } footer: {
+                    Text(templateNote(daily))
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Toggle("Open today’s note at launch", isOn: field(\.opensOnStartup, daily))
+                } footer: {
+                    if settings.dailyNotes == nil, DailyNotes.obsidian(in: daily.locationURL) == daily {
+                        Text("Taken from Obsidian’s Daily notes settings in “\(workspace.folderName(daily.locationURL))”, until you change one here.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Text("Open a folder first.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func templateNote(_ daily: DailyNotes) -> String {
+        guard let url = daily.templateURL else {
+            return "A note to start each day’s note from, by where it is in the location, as in templates/daily-note. {{date}}, {{time}} and {{title}} in it are filled in."
+        }
+        return FileOperations.exists(url) ? "{{date}}, {{time}} and {{title}} in it are filled in." : "There is no note at \(daily.relativePath(of: url)) yet."
+    }
+
+    private func update(_ daily: DailyNotes, _ change: (inout DailyNotes) -> Void) {
+        var changed = daily
+        change(&changed)
+        // A field gives its text back as it takes the keyboard: Obsidian's settings stay in use until one is changed.
+        guard changed != daily else { return }
+        settings.dailyNotes = changed
+    }
+
+    private func field<Value>(_ key: WritableKeyPath<DailyNotes, Value>, _ daily: DailyNotes) -> Binding<Value> {
+        Binding(get: { daily[keyPath: key] }, set: { value in update(daily) { $0[keyPath: key] = value } })
+    }
+}
