@@ -72,12 +72,14 @@ enum NotePoints {
     }
 
     /// The text you read on a line: its Markdown marks, pictures, embeds and a to-do's date and place left out, a
-    /// link's words kept.
-    static func plain(_ line: MarkdownLine, in string: NSString) -> String {
+    /// link's words kept. `droppingTags`: its tags left out too, where they show apart from the words.
+    static func plain(_ line: MarkdownLine, in string: NSString, droppingTags: Bool = false) -> String {
         var dropped = IndexSet()
         for span in line.spans {
             switch span.kind {
             case .image, .embed, .footnoteReference, .todoMark:
+                dropped.insert(integersIn: span.range.location..<span.range.upperBound)
+            case .tag where droppingTags:
                 dropped.insert(integersIn: span.range.location..<span.range.upperBound)
             case .replacement:
                 break

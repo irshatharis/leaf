@@ -324,6 +324,8 @@ public struct InlineSpan: Equatable {
         case escape
         /// A to-do's due date or place (`TodoMarks`).
         case todoMark(TodoMark.Kind)
+        /// `#name` (`NoteTags`): the name, without the `#`.
+        case tag(String)
         /// AsciiDoc's `^super^` and `~sub~`.
         case superscript
         case `subscript`
