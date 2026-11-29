@@ -78,6 +78,14 @@ extension EditorController: NSTextViewDelegate, NSTextFieldDelegate {
     var visibleRect: NSRect { scrollView.contentView.bounds }
     var maxScrollTop: CGFloat { max(-topInset, textView.frame.height - scrollView.contentView.bounds.height) }
 
+    /// A note scrolled to its top stays there as the room changes.
+    func setTopInset(_ inset: CGFloat) {
+        guard inset != topInset else { return }
+        let atTop = scrollTop <= -topInset + 1
+        scrollView.contentInsets.top = inset
+        if atTop { setScrollTop(-inset) }
+    }
+
     func setScrollTop(_ y: CGFloat) {
         let clip = scrollView.contentView
         clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))

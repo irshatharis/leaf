@@ -356,6 +356,28 @@ enum DebugRemote {
             // dragged through the others and up at the last, as real events.
             let points = stride(from: 0, to: numbers.count - 1, by: 2).map { CGPoint(x: numbers[$0], y: numbers[$0 + 1]) }
             if points.count >= 2 { drag(through: points) }
+        case "sidebar":
+            workspace?.isSidebarVisible = argument != "hide"
+        case "outline":
+            workspace?.isOutlineVisible = argument != "hide"
+        case "header":
+            // header moved <points from top> | exited <points from top> | entered | info: what the strip along the
+            // window's top hands the header, as its tracking area does, then how it is. header always | onHover: the
+            // setting, as ⌘K changes it.
+            if let mode = HeaderMode(rawValue: argument) { NotebookSettings.shared.headerMode = mode }
+            guard let window, let zone = headerZone(in: window.contentView) else { return log("header none") }
+            let height = window.contentView?.bounds.height ?? 0
+            if let event = NSEvent.mouseEvent(with: .mouseMoved, location: NSPoint(x: 400, y: height - (numbers.first ?? 0)), modifierFlags: [],
+                                              timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) {
+                switch argument.split(separator: " ").first {
+                case "moved": zone.mouseMoved(with: event)
+                case "exited": zone.mouseExited(with: event)
+                case "entered": zone.mouseEntered(with: event)
+                default: break
+                }
+            }
+            let area = zone.trackingAreas.first.map { zone.convert($0.rect, to: nil) }
+            log("header mode=\(zone.mode) shown=\(zone.hover.isShown) alpha=\(zone.header?.alphaValue ?? -1) hidden=\(zone.header?.isHidden ?? true) zone=\(area.map { "\($0)" } ?? "none") window=\(window.contentView?.bounds.size ?? .zero) header=\(zone.hover.headerHeight) mouseMoved=\(window.acceptsMouseMovedEvents)")
         case "snapshot":
             snapshot(to: argument)
         case "dump":
@@ -1507,6 +1529,12 @@ enum DebugRemote {
     // MARK: - Snapshot
 
     /// The window as a PNG, drawn by the app itself so it works without screen recording permission.
+    private static func headerZone(in view: NSView?) -> HeaderZoneView? {
+        guard let view else { return nil }
+        if let zone = view as? HeaderZoneView { return zone }
+        return view.subviews.lazy.compactMap { headerZone(in: $0) }.first
+    }
+
     private static func snapshot(to path: String) {
         guard let window, let view = window.contentView?.superview ?? window.contentView else { return }
         view.layoutSubtreeIfNeeded()
