@@ -97,7 +97,14 @@ public final class Workspace: NSObject {
     private(set) var pdfFind: (url: URL, find: PDFFind)?
     /// Where to take a note opened from search once its text is there.
     @ObservationIgnored private var pendingPlace: (url: URL, place: NotePlace)?
+    #if os(macOS)
+    /// The sidebar, shown or hidden as you left it. The iPad hides it for want of room, which isn't kept.
+    var columnVisibility: NavigationSplitViewVisibility = UserDefaults.standard.object(forKey: "showsSidebar") as? Bool == false ? .detailOnly : .all {
+        didSet { UserDefaults.standard.set(columnVisibility != .detailOnly, forKey: "showsSidebar") }
+    }
+    #else
     var columnVisibility: NavigationSplitViewVisibility = .all
+    #endif
     var isSidebarVisible: Bool {
         get { columnVisibility != .detailOnly }
         set { columnVisibility = newValue ? .all : .detailOnly }
