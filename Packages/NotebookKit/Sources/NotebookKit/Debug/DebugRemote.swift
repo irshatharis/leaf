@@ -358,6 +358,9 @@ enum DebugRemote {
             if points.count >= 2 { drag(through: points) }
         case "snapshot":
             snapshot(to: argument)
+        case "settingssnapshot":
+            // settingssnapshot <path>: the Settings window, as snapshot takes the main one.
+            snapshot(to: argument, of: NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.contains("Settings") == true })
         case "dump":
             dump()
         case "rect":
@@ -1507,8 +1510,8 @@ enum DebugRemote {
     // MARK: - Snapshot
 
     /// The window as a PNG, drawn by the app itself so it works without screen recording permission.
-    private static func snapshot(to path: String) {
-        guard let window, let view = window.contentView?.superview ?? window.contentView else { return }
+    private static func snapshot(to path: String, of chosen: NSWindow? = nil) {
+        guard let window = chosen ?? window, let view = window.contentView?.superview ?? window.contentView else { return }
         view.layoutSubtreeIfNeeded()
         let bounds = view.bounds
         guard let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds) else { return }
