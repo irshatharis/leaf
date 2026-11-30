@@ -99,6 +99,23 @@ final class TodosTableTests: XCTestCase {
         XCTAssertEqual(title.stringValue, "Call the bank")
         XCTAssertLessThan(title.convert(title.bounds, to: table).minY - grown.minY, 14, "the words stay at the top of the row")
     }
+
+    /// ⌘L ticks the to-do selected, as a click on its circle does, and again before it goes unticks it.
+    func testCommandLTicksTheTodoSelected() async throws {
+        let (_, table) = try await showTodos()
+        let file = library.appendingPathComponent("Trip.md")
+        let rows = try XCTUnwrap(table.controller?.model.rows)
+        let index = try XCTUnwrap(table.controllerRows.firstIndex { $0.title == "Call the bank" })
+        // Selected as a click beside its words selects it.
+        table.controller?.actions?.select(rows[index].id)
+        table.window?.makeFirstResponder(table)
+        let content = { (try? String(contentsOf: file, encoding: .utf8)) ?? "" }
+
+        XCTAssertTrue(NSApp.sendAction(#selector(TodosTableView.toggleTodo(_:)), to: table, from: nil))
+        try await until("the to-do to be done") { content().hasPrefix("- [x] Call the bank") }
+        XCTAssertTrue(NSApp.sendAction(#selector(TodosTableView.toggleTodo(_:)), to: table, from: nil))
+        try await until("the to-do to be open again") { content().hasPrefix("- [ ] Call the bank\n") }
+    }
 }
 
 extension TodosTableView {

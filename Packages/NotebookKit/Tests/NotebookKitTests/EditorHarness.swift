@@ -14,6 +14,8 @@ final class EditorHarness: NSObject, EditorControllerDelegate {
     var notes: [String: URL] = [:]
     /// The names the title gave the note, as it was left or set.
     var committedTitles: [String] = []
+    /// The lines of the to-dos that repeat as they were ticked, for their next one's reminder.
+    var tickedRepeating: [Int] = []
 
     init(_ text: String, width: CGFloat = 900, height: CGFloat = 900, dark: Bool = false, syntax: NoteSyntax = .markdown) {
         _ = NSApplication.shared
@@ -174,6 +176,7 @@ final class EditorHarness: NSObject, EditorControllerDelegate {
     func editor(_ editor: EditorController, open target: LinkTarget.Kind) { opened.append(target) }
     func editor(_ editor: EditorController, quickLook url: URL) {}
     func editor(_ editor: EditorController, commitTitle title: String) { committedTitles.append(title) }
+    func editor(_ editor: EditorController, tickedRepeatingTodo source: String, line: Int, next: String) { tickedRepeating.append(line) }
     func editor(_ editor: EditorController, suggestionsFor query: String) -> [LinkSuggestion] {
         let names = ["Budget", "Kyoto trip", "Recipes"]
         var items = names.filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }.map { LinkSuggestion(kind: .note, title: $0, detail: "Travel", insert: $0) }
