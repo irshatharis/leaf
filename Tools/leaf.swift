@@ -2,15 +2,18 @@
 import AppKit
 
 let usage = """
-Usage: leaf [path ...]
+Usage: leaf [-n] [path ...]
 
 Opens notes and folders in Leaf's window, and returns at once.
 
   leaf                 bring Leaf to the front, opening it if needed
   leaf note.md ...     open notes; a missing .md, .markdown, .adoc or .txt file is created first
   leaf folder          add the folder to the sidebar, or show it there
+  leaf -n note.md ...  open each note in a window of its own instead
 
 Options:
+  -n, --new-window     open the notes in windows of their own, beside Leaf's window;
+                       a note that has one already comes to the front
   -h, --help           show this help
   -v, --version        show the version of Leaf the command opens
   --                   treat what follows as paths, even if it starts with -
@@ -93,9 +96,13 @@ func running(_ app: URL, bundleID: String) -> NSRunningApplication? {
     }
 }
 
-/// Sends an Open Documents event, or Reopen when there is nothing to open, to that process alone.
-func send(_ urls: [URL], to pid: pid_t) -> Bool {
-    let target = NSAppleEventDescriptor(processIdentifier: pid)
+/// Leaf's own parameter of Open Documents: its notes open in windows of their own ('LNwn',
+/// `NotebookAppDelegate.newWindowsKeyword`).
+let newWindowsKeyword = AEKeyword(0x4C4E_776E)
+
+/// An Open Documents event for `urls`, or Reopen when there is nothing to open, to `target`. With `newWindows` the
+/// notes open in windows of their own: a parameter of the event, so it goes with it to the very Leaf it is sent to.
+func openEvent(_ urls: [URL], newWindows: Bool, to target: NSAppleEventDescriptor?) -> NSAppleEventDescriptor {
     let id = urls.isEmpty ? AEEventID(kAEReopenApplication) : AEEventID(kAEOpenDocuments)
     let event = NSAppleEventDescriptor(eventClass: AEEventClass(kCoreEventClass), eventID: id, targetDescriptor: target,
                                        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
@@ -104,10 +111,17 @@ func send(_ urls: [URL], to pid: pid_t) -> Bool {
         for (index, url) in urls.enumerated() { list.insert(NSAppleEventDescriptor(fileURL: url), at: index + 1) }
         event.setParam(list, forKeyword: keyDirectObject)
     }
+    if newWindows { event.setParam(NSAppleEventDescriptor(boolean: true), forKeyword: newWindowsKeyword) }
+    return event
+}
+
+/// Sends the event to that process alone.
+func send(_ urls: [URL], newWindows: Bool, to pid: pid_t) -> Bool {
+    let event = openEvent(urls, newWindows: newWindows, to: NSAppleEventDescriptor(processIdentifier: pid))
     return (try? event.sendEvent(options: [.noReply], timeout: 5)) != nil
 }
 
-func launch(_ app: URL, opening urls: [URL]) {
+func launch(_ app: URL, opening urls: [URL], newWindows: Bool) {
     let configuration = NSWorkspace.OpenConfiguration()
     configuration.createsNewApplicationInstance = true
     configuration.arguments = (ProcessInfo.processInfo.environment["LEAF_APP_ARGS"] ?? "")
@@ -118,7 +132,11 @@ func launch(_ app: URL, opening urls: [URL]) {
         failure = error
         done.signal()
     }
-    if urls.isEmpty {
+    if newWindows {
+        // Started with the event itself, as Leaf is with the files it is started to open.
+        configuration.appleEvent = openEvent(urls, newWindows: true, to: nil)
+        NSWorkspace.shared.openApplication(at: app, configuration: configuration, completionHandler: finish)
+    } else if urls.isEmpty {
         NSWorkspace.shared.openApplication(at: app, configuration: configuration, completionHandler: finish)
     } else {
         NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: configuration, completionHandler: finish)
@@ -130,6 +148,7 @@ func launch(_ app: URL, opening urls: [URL]) {
 var arguments = Array(CommandLine.arguments.dropFirst())
 var paths: [String] = []
 var showsVersion = false
+var newWindows = false
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
     switch argument {
@@ -141,11 +160,18 @@ while !arguments.isEmpty {
         arguments = []
     case "-v", "--version":
         showsVersion = true
+    case "-n", "--new-window":
+        newWindows = true
     case _ where argument.hasPrefix("-"):
         fail("unknown option \(argument) (see leaf --help)")
     default:
         paths.append(argument)
     }
+}
+
+if newWindows {
+    if paths.isEmpty { fail("-n opens notes in windows of their own: name a note (see leaf --help)") }
+    for case .folder(let url) in paths.map(target(for:)) { fail("\(url.path): a folder opens in Leaf's window, not one of its own (leave out -n)") }
 }
 
 let app = URL(fileURLWithPath: expandingTilde(ProcessInfo.processInfo.environment["LEAF_APP"] ?? "/Applications/Leaf.app")).standardizedFileURL
@@ -164,8 +190,8 @@ let targets = paths.map(target(for:))
 for case .newNote(let url) in targets { create(url) }
 let urls = targets.map(\.url)
 
-if let instance = running(app, bundleID: bundleID), send(urls, to: instance.processIdentifier) {
+if let instance = running(app, bundleID: bundleID), send(urls, newWindows: newWindows, to: instance.processIdentifier) {
     instance.activate()
 } else {
-    launch(app, opening: urls)
+    launch(app, opening: urls, newWindows: newWindows)
 }

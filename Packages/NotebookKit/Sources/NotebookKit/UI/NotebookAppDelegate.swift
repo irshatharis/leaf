@@ -22,23 +22,33 @@ public final class NotebookAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openDocuments(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
-        let urls = Self.files(in: event)
-        MainActor.assumeIsolated { Workspace.shared.openFromOutside(urls) }
-    }
-
-    /// The files an Open Documents event names.
-    static func files(in event: NSAppleEventDescriptor) -> [URL] {
-        guard let list = event.paramDescriptor(forKeyword: keyDirectObject) else { return [] }
-        return (0..<list.numberOfItems).compactMap { index in
-            list.atIndex(index + 1)?.coerce(toDescriptorType: DescType(typeFileURL)).flatMap { URL(dataRepresentation: $0.data, relativeTo: nil) }
+        let request = Self.request(in: event)
+        MainActor.assumeIsolated {
+            if request.newWindows { Workspace.shared.openInNewWindows(request.files) } else { Workspace.shared.openFromOutside(request.files) }
         }
     }
 
-    /// The files Leaf was started to open: SwiftUI opens the window while it handles the Open Documents event that
-    /// started the app, so that event is the one being handled as the window first appears.
-    @MainActor static var launchFiles: [URL] {
-        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == AEEventID(kAEOpenDocuments) else { return [] }
-        return files(in: event)
+    /// Set to true in an Open Documents event, by `leaf -n`, for its notes to open in windows of their own. A parameter
+    /// of the event the leaf command already sends to the very Leaf it found running, or starts Leaf with
+    /// (`NSWorkspace.OpenConfiguration.appleEvent`): it reaches that copy of Leaf, which a `leaf://` address, going to
+    /// whichever app Launch Services picks for it, might not.
+    public static let newWindowsKeyword = AEKeyword(0x4C4E_776E) // 'LNwn'
+
+    /// The files an Open Documents event names, and whether they open in windows of their own.
+    static func request(in event: NSAppleEventDescriptor) -> (files: [URL], newWindows: Bool) {
+        let newWindows = event.paramDescriptor(forKeyword: newWindowsKeyword)?.booleanValue == true
+        guard let list = event.paramDescriptor(forKeyword: keyDirectObject) else { return ([], newWindows) }
+        let files = (0..<list.numberOfItems).compactMap { index in
+            list.atIndex(index + 1)?.coerce(toDescriptorType: DescType(typeFileURL)).flatMap { URL(dataRepresentation: $0.data, relativeTo: nil) }
+        }
+        return (files, newWindows)
+    }
+
+    /// What Leaf was started to open: SwiftUI opens the window while it handles the Open Documents event that started
+    /// the app, so that event is the one being handled as the window first appears.
+    @MainActor static var launchRequest: (files: [URL], newWindows: Bool) {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == AEEventID(kAEOpenDocuments) else { return ([], false) }
+        return request(in: event)
     }
 
     /// Quitting waits for notes still being written, off the main thread, which keeps going meanwhile. So it does for
@@ -130,6 +140,14 @@ extension Workspace {
             }
         }
         return opening
+    }
+
+    /// Notes in windows of their own (`leaf -n`), each its own window, brought to the front. A note outside every
+    /// location is kept on its own, as in the main window.
+    public func openInNewWindows(_ urls: [URL]) {
+        start()
+        for url in takeFromOutside(urls) where FileKind(url: url, isDirectory: false) == .note { noteWindows.open(url) }
+        NSApp?.activate()
     }
 
     /// File › Open: any Markdown, AsciiDoc or plain text note, anywhere, or a folder such as iCloud Drive to show in

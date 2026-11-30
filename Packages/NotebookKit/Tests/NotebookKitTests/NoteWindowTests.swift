@@ -2,7 +2,7 @@
 import XCTest
 @testable import NotebookKit
 
-/// Notes in windows of their own beside the main window (Open in New Window, ⌥⌘N): one window per note,
+/// Notes in windows of their own beside the main window (Open in New Window, ⌥⌘N, `leaf -n`): one window per note,
 /// with the keyboard in it, a note open in both windows one text in both, and closing it leaving the app and the main
 /// window as they are.
 @MainActor
@@ -267,6 +267,84 @@ final class NoteWindowTests: XCTestCase {
         let index = try XCTUnwrap(menu.items.firstIndex { $0.title == "Open in New Window" })
         menu.performActionForItem(at: index)
         XCTAssertEqual(workspace.noteWindows.controllers.map(\.note.url), [draft])
+    }
+
+    // MARK: - From outside: leaf -n
+
+    func testAnOpenDocumentsEventAsksForWindowsOfTheirOwnWithLeafsParameter() throws {
+        let plain = openDocuments([draft], newWindows: false)
+        XCTAssertEqual(NotebookAppDelegate.request(in: plain).files, [draft])
+        XCTAssertFalse(NotebookAppDelegate.request(in: plain).newWindows, "leaf note.md: the main window")
+        let flagged = openDocuments([draft, other], newWindows: true)
+        XCTAssertEqual(NotebookAppDelegate.request(in: flagged).files, [draft, other])
+        XCTAssertTrue(NotebookAppDelegate.request(in: flagged).newWindows)
+    }
+
+    func testLeafDashNOpensEachNoteInAWindowAndLeavesTheMainWindowsNote() async throws {
+        let workspace = try await makeMainWindow(showing: other)
+        workspace.openInNewWindows([draft, readme])
+        XCTAssertEqual(workspace.noteWindows.controllers.map(\.note.url), [draft, readme])
+        XCTAssertEqual(workspace.currentURL, other)
+        XCTAssertTrue(workspace.isKept(readme), "a note outside every location is kept, as in the main window")
+    }
+
+    func testLeafWithoutDashNStillOpensInTheMainWindow() async throws {
+        let workspace = try await makeMainWindow(showing: other)
+        workspace.openFromOutside([draft])
+        XCTAssertEqual(workspace.currentURL, draft)
+        XCTAssertTrue(noteWindows.isEmpty)
+    }
+
+    /// `leaf -n` starting Leaf: the main window opens as it would by itself, and the notes in windows of their own
+    /// once it is there.
+    func testLeafDashNStartingLeafOpensTheNoteInItsOwnWindow() async throws {
+        UserDefaults.standard.removeObject(forKey: "lastOpened")
+        let workspace = Workspace()
+        self.workspace = workspace
+        try handling(openDocuments([readme], newWindows: true)) { workspace.start() }
+        XCTAssertNil(workspace.currentURL, "not in the main window")
+        try await TestRun.wait { workspace.noteWindows.controllers.isEmpty }
+        XCTAssertEqual(workspace.noteWindows.controllers.map(\.note.url), [readme])
+        let history = workspace.history
+        workspace.openHandedOverAtLaunch([readme])
+        XCTAssertEqual(workspace.history, history, "AppKit handing the file over afterwards opens nothing more")
+        XCTAssertEqual(workspace.noteWindows.controllers.count, 1)
+    }
+
+    private func openDocuments(_ files: [URL], newWindows: Bool) -> NSAppleEventDescriptor {
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kCoreEventClass), eventID: AEEventID(kAEOpenDocuments), targetDescriptor: nil,
+                                           returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        let list = NSAppleEventDescriptor.list()
+        for (index, file) in files.enumerated() { list.insert(NSAppleEventDescriptor(fileURL: file), at: index + 1) }
+        event.setParam(list, forKeyword: keyDirectObject)
+        if newWindows { event.setParam(NSAppleEventDescriptor(boolean: true), forKeyword: AEKeyword(0x4C4E_776E)) }
+        return event
+    }
+
+    /// Runs `body` while `event` is the Apple event being handled, as SwiftUI opens the window while it handles the one
+    /// that started the app.
+    private func handling(_ event: NSAppleEventDescriptor, _ body: @escaping () -> Void) throws {
+        let handler = EventHandler(body)
+        let manager = NSAppleEventManager.shared()
+        manager.setEventHandler(handler, andSelector: #selector(EventHandler.handle(_:withReplyEvent:)),
+                                forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments))
+        defer { manager.removeEventHandler(forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments)) }
+        var reply = AppleEvent()
+        let status = manager.dispatchRawAppleEvent(try XCTUnwrap(event.aeDesc), withRawReply: &reply, handlerRefCon: UnsafeMutableRawPointer(bitPattern: 1)!)
+        XCTAssertEqual(status, OSErr(noErr))
+        XCTAssertTrue(handler.ran)
+    }
+}
+
+private final class EventHandler: NSObject {
+    private let body: () -> Void
+    private(set) var ran = false
+
+    init(_ body: @escaping () -> Void) { self.body = body }
+
+    @objc func handle(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
+        ran = true
+        MainActor.assumeIsolated { body() }
     }
 }
 #endif

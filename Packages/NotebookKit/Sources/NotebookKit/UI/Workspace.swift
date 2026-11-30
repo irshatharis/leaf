@@ -440,13 +440,20 @@ public final class Workspace: NSObject {
         locationsChanged(resolving: true, reading: last.map { [$0] } ?? [])
         #if os(macOS)
         // Started to open files (the leaf command, the Finder): they open in the window's first frame. A note among them
-        // shows, not the note of last time or today's.
-        launchFiles = NotebookAppDelegate.launchFiles.map(\.standardizedFileURL)
-        let opening = takeFromOutside(launchFiles)
-        opening.forEach { open($0) }
-        if opening.contains(where: { FileKind(url: $0, isDirectory: false) == .note }) {
-            resolveKeptFiles(thenOpen: nil)
-            return
+        // shows, not the note of last time or today's. Started by `leaf -n`, the window opens as it would by itself, and
+        // the notes in windows of their own once it is there.
+        let launch = NotebookAppDelegate.launchRequest
+        launchFiles = launch.files.map(\.standardizedFileURL)
+        if launch.newWindows {
+            let files = launchFiles
+            DispatchQueue.main.async { [weak self] in self?.openInNewWindows(files) }
+        } else {
+            let opening = takeFromOutside(launchFiles)
+            opening.forEach { open($0) }
+            if opening.contains(where: { FileKind(url: $0, isDirectory: false) == .note }) {
+                resolveKeptFiles(thenOpen: nil)
+                return
+            }
         }
         #endif
         if dailyNotes?.opensOnStartup == true {
