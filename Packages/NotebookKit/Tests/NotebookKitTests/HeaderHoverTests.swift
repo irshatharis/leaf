@@ -127,6 +127,36 @@ final class HeaderHoverTests: XCTestCase {
         XCTAssertTrue(zone.trackingAreas.isEmpty, "nothing to watch with the header always shown")
     }
 
+    /// ⌃⇧P opens the command palette, as in VS Code, and closes it again, as ⌘K does; ⌃P stays the up arrow, as in
+    /// Neovim, in the palette's field and in a note alike.
+    func testControlShiftPOpensThePaletteAndControlPStaysTheUpArrow() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let content = FlippedView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        window.contentView = content
+        let zone = HeaderZoneView(frame: content.bounds)
+        content.addSubview(zone)
+        var palettes = 0
+        zone.palette = { palettes += 1 }
+        window.orderFront(nil)
+
+        func press(_ letter: String, _ flags: NSEvent.ModifierFlags) throws -> NSEvent? {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                                                       context: nil, characters: "\u{10}", charactersIgnoringModifiers: letter, isARepeat: false, keyCode: 35))
+            NSApp.postEvent(event, atStart: true)
+            return NSApp.nextEvent(matching: .keyDown, until: Date().addingTimeInterval(0.3), inMode: .default, dequeue: true)
+        }
+
+        XCTAssertNil(try press("P", [.control, .shift]), "taken by the window")
+        XCTAssertEqual(palettes, 1)
+        let up = try press("p", .control)
+        XCTAssertEqual(up?.charactersIgnoringModifiers, String(Character(UnicodeScalar(UInt16(NSUpArrowFunctionKey))!)), "the up arrow")
+        XCTAssertEqual(palettes, 1, "⌃P doesn't open the palette")
+        XCTAssertNil(try press("P", [.control, .shift]))
+        XCTAssertEqual(palettes, 2, "again, to close it")
+    }
+
     private final class FlippedView: NSView {
         override var isFlipped: Bool { true }
     }
