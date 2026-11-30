@@ -36,9 +36,10 @@ leaf --help
 
 ## Keep notes in iCloud
 
-Leaf works on any folder, so a folder in iCloud Drive syncs your notes to your other devices as iCloud syncs any file.
-On the first screen, click **Open iCloud Drive** and choose the folder. Leaf downloads notes that aren't on the Mac yet
-when you open or search them.
+Leaf works on any folder, so a folder in iCloud Drive syncs your notes to your other Macs as iCloud syncs any file.
+On the first run, choose **iCloud Drive** and Leaf makes a Leaf folder there. If iCloud Drive is off, turn it on in
+System Settings under your name, then iCloud. Leaf downloads notes that aren't on the Mac yet when you open or search
+them.
 
 ## Build from source
 
