@@ -129,6 +129,8 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     private(set) var actions: TodosTableActions?
     /// The to-dos' rows measured, by id, for the width they were measured at.
     private var layouts: [String: TodoCellLayout] = [:]
+    /// The column's width the rows were last measured for.
+    private var measuredWidth: CGFloat?
     private var header: TodosHosted?
     private var editingHost: (session: TodoEditing, hosted: TodosHosted)?
     private var isScrolledAway = false
@@ -242,17 +244,22 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         }
     }
 
-    /// The table took another width: the to-dos' words wrap anew.
+    /// The table is laid out at another width: the to-dos' words wrap anew. Before it is drawn, and at once: the rows
+    /// were measured before the table had its width as To-dos came up, and showed with gaps that closed as they
+    /// animated to their heights.
     func widthChanged() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.table.numberOfRows > 0 else { return }
-            self.layouts = [:]
-            let all = IndexSet(integersIn: 0..<self.table.numberOfRows)
-            self.table.noteHeightOfRows(withIndexesChanged: all)
-            let shown = self.table.rows(in: self.table.visibleRect)
-            self.table.reloadData(forRowIndexes: IndexSet(integersIn: shown.location..<NSMaxRange(shown)), columnIndexes: [0])
-            self.table.enumerateAvailableRowViews { view, row in self.decorate(view, row: row) }
+        let width = column.width
+        guard width != measuredWidth else { return }
+        measuredWidth = width
+        layouts = [:]
+        guard table.numberOfRows > 0 else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<table.numberOfRows))
         }
+        let shown = table.rows(in: table.visibleRect)
+        table.reloadData(forRowIndexes: IndexSet(integersIn: shown.location..<NSMaxRange(shown)), columnIndexes: [0])
+        table.enumerateAvailableRowViews { view, row in decorate(view, row: row) }
     }
 
     private func scrollToVisible(_ row: Int) {
@@ -631,10 +638,9 @@ final class TodosTableView: NSTableView {
         return resigned
     }
 
-    override func setFrameSize(_ newSize: NSSize) {
-        let widthChanged = newSize.width != frame.width
-        super.setFrameSize(newSize)
-        if widthChanged { controller?.widthChanged() }
+    override func layout() {
+        controller?.widthChanged()
+        super.layout()
     }
 
     // MARK: Pressed
