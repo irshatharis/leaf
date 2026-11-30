@@ -538,8 +538,16 @@ final class SearchCorpus: Sendable {
         let start = text.index(range.lowerBound, offsetBy: -48, limitedBy: lineStart) ?? lineStart
         let end = text.index(range.upperBound, offsetBy: 90, limitedBy: lineEnd) ?? lineEnd
         var snippet = String(text[start..<end]).trimmingCharacters(in: .whitespaces)
-        if start == lineStart { snippet = syntax == .asciidoc ? plainAsciiDocLine(snippet) : plainLine(snippet) }
-        snippet = syntax == .asciidoc ? SearchIndex.plainAsciiDoc(snippet) : SearchIndex.plainMarkdown(snippet)
+        switch syntax {
+        case .markdown:
+            if start == lineStart { snippet = plainLine(snippet) }
+            snippet = SearchIndex.plainMarkdown(snippet)
+        case .asciidoc:
+            if start == lineStart { snippet = plainAsciiDocLine(snippet) }
+            snippet = SearchIndex.plainAsciiDoc(snippet)
+        case .plain:
+            break
+        }
         if start > lineStart { snippet = "…" + snippet }
         if end < lineEnd { snippet += "…" }
         var matches: [Range<String.Index>] = []

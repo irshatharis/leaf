@@ -1,14 +1,15 @@
 import Foundation
 
-/// What a note is written in: Markdown (`.md`) or AsciiDoc (`.adoc`). The editor reads, draws and types both alike;
-/// only the punctuation differs, and each note keeps its own.
+/// What a note is written in: Markdown (`.md`), AsciiDoc (`.adoc`) or plain text (`.txt`). The editor reads, draws and
+/// types Markdown and AsciiDoc alike, only the punctuation differs; plain text has none, and every character is text.
 public enum NoteSyntax: String, Sendable, Hashable, CaseIterable {
-    case markdown, asciidoc
+    case markdown, asciidoc, plain
 
     /// The extensions of notes, lowercased.
     public static let markdownExtensions: Set<String> = ["md", "markdown"]
     public static let asciidocExtensions: Set<String> = ["adoc", "asciidoc"]
-    public static let noteExtensions = markdownExtensions.union(asciidocExtensions)
+    public static let plainExtensions: Set<String> = ["txt", "text"]
+    public static let noteExtensions = markdownExtensions.union(asciidocExtensions).union(plainExtensions)
 
     /// What a file with this extension is written in, if it is a note.
     public init?(pathExtension: String) {
@@ -17,12 +18,14 @@ public enum NoteSyntax: String, Sendable, Hashable, CaseIterable {
             self = .markdown
         } else if Self.asciidocExtensions.contains(lowered) {
             self = .asciidoc
+        } else if Self.plainExtensions.contains(lowered) {
+            self = .plain
         } else {
             return nil
         }
     }
 
-    /// What a note's file is written in: AsciiDoc for `.adoc` and `.asciidoc`, Markdown for anything else.
+    /// What a note's file is written in, by its extension: Markdown for anything that is no note.
     public init(url: URL?) {
         self = url.flatMap { NoteSyntax(pathExtension: $0.pathExtension) } ?? .markdown
     }
@@ -37,18 +40,20 @@ public enum NoteSyntax: String, Sendable, Hashable, CaseIterable {
         switch self {
         case .markdown: "md"
         case .asciidoc: "adoc"
+        case .plain: "txt"
         }
     }
 }
 
 /// How a note writes what Notebook puts into it (a picture pasted, a drawing, a link, a file dropped in): as Markdown,
-/// or as AsciiDoc in an `.adoc` note. Paths are written as they are given.
+/// as AsciiDoc in an `.adoc` note, as the bare path or address in a plain one. Paths are written as they are given.
 public enum NoteMarkup {
     /// A picture on a line of its own.
     public static func picture(_ path: String, alt: String = "", syntax: NoteSyntax) -> String {
         switch syntax {
         case .markdown: "![\(alt)](\(path))"
         case .asciidoc: "image::\(path)[\(alt)]"
+        case .plain: path
         }
     }
 
@@ -57,6 +62,7 @@ public enum NoteMarkup {
         switch syntax {
         case .markdown: "![\(name)](\(path))"
         case .asciidoc: "link:\(path)[\(name)]"
+        case .plain: path
         }
     }
 
@@ -73,6 +79,8 @@ public enum NoteMarkup {
         case .asciidoc:
             let hasScheme = URL(string: address)?.scheme.map { $0.count > 1 } ?? false
             return hasScheme ? "\(address)[\(text)]" : "link:\(address)[\(text)]"
+        case .plain:
+            return address
         }
     }
 
@@ -82,6 +90,7 @@ public enum NoteMarkup {
         switch syntax {
         case .markdown: "[[\(name)]]"
         case .asciidoc: "xref:\(path)[\(name)]"
+        case .plain: name
         }
     }
 

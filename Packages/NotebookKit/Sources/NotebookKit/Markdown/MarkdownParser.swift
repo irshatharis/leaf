@@ -4,7 +4,7 @@ import Foundation
 /// Obsidian's `[[links]]`, `![[embeds]]`, callouts and `$math$`. It reads line by line, so every character keeps
 /// its place, which is what the live preview needs; it does not try to be a complete CommonMark parser.
 public enum MarkdownParser {
-    /// `syntax`: AsciiDoc is read by `AsciiDocParser`, into the same lines and blocks.
+    /// `syntax`: AsciiDoc is read by `AsciiDocParser`, into the same lines and blocks; plain text into lines of text.
     public static func parse(_ string: String, typing: Bool = false, syntax: NoteSyntax = .markdown) -> MarkdownDocument {
         parse(units: Array(string.utf16), typing: typing, syntax: syntax)
     }
@@ -26,7 +26,15 @@ public enum MarkdownParser {
         switch syntax {
         case .markdown: parse(units: u, typing: typing)
         case .asciidoc: AsciiDocParser.parse(units: u, typing: typing)
+        case .plain: parsePlain(units: u, typing: typing)
         }
+    }
+
+    /// Plain text: every line is text as it is, none of it punctuation, with nothing that holds lines together.
+    static func parsePlain(units u: [UInt16], typing: Bool) -> MarkdownDocument {
+        var lines = splitLines(u)
+        fingerprint(&lines, u)
+        return MarkdownDocument(lines: lines, blocks: [], length: u.count, syntax: .plain, typing: typing)
     }
 
     /// `typing`: the note is being typed in (see `InlineParser.spans`).

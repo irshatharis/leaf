@@ -153,7 +153,7 @@ enum FileOperations {
             switch NoteSyntax(pathExtension: (name as NSString).pathExtension) {
             case .asciidoc: asciidoc += 1
             case .markdown: markdown += 1
-            case nil: break
+            case .plain, nil: break
             }
         }
         return asciidoc > markdown ? .asciidoc : .markdown

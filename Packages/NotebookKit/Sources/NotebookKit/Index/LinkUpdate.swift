@@ -209,7 +209,11 @@ struct LinkUpdate: Sendable {
     /// The names a text's links go by, folded as the index folds the text: the last part of each `[[link]]`'s
     /// address and of each Markdown link's. Read in a hurry, without the Markdown: it only says where to look closer.
     static func linkedNames(in folded: String, syntax: NoteSyntax = .markdown) -> Set<String> {
-        if syntax == .asciidoc { return asciidocLinkedNames(in: folded) }
+        switch syntax {
+        case .markdown: break
+        case .asciidoc: return asciidocLinkedNames(in: folded)
+        case .plain: return []
+        }
         var names = Set<String>()
         var text = folded
         text.withUTF8 { bytes in
@@ -415,7 +419,11 @@ struct LinkUpdate: Sendable {
     /// The links in a note as the editor shows them, and the `[[links]]` in its front matter, where Obsidian keeps
     /// properties such as `up: "[[Plan]]"`. Not those in code.
     static func links(in string: NSString, syntax: NoteSyntax = .markdown) -> [Link] {
-        if syntax == .asciidoc { return asciidocLinks(in: string) }
+        switch syntax {
+        case .markdown: break
+        case .asciidoc: return asciidocLinks(in: string)
+        case .plain: return []
+        }
         let document = MarkdownParser.parse(string)
         var links: [Link] = []
         for line in document.lines {

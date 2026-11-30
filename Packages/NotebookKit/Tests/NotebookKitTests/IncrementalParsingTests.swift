@@ -228,6 +228,14 @@ final class IncrementalParsingTests: XCTestCase {
         }
     }
 
+    func testRandomEditsInPlainTextReadAsAWhole() {
+        for typing in [false, true] {
+            for (index, note) in Self.markdownNotes.enumerated() {
+                editRandomly(note, syntax: .plain, typing: typing, seed: UInt64(index + 201), snippets: Self.markdownSnippets)
+            }
+        }
+    }
+
     /// Typing a block character by character, all over a note, and deleting it again: on the way it opens blocks that
     /// run to the end of the note, closes them, turns lines above into a table's header. Notes are typed in as they are
     /// read for typing; the random edits read them both ways.
@@ -260,7 +268,8 @@ final class IncrementalParsingTests: XCTestCase {
         for index in 0..<150 {
             asciidoc += "== Section \(index)\n\nSome *bold* text in paragraph \(index).\n\n* item\n** nested\n\n----\ncode \(index)\n----\n\n"
         }
-        for (text, syntax, target) in [(markdown, NoteSyntax.markdown, "paragraph 75"), (list, .markdown, "item 250"), (asciidoc, .asciidoc, "paragraph 75")] {
+        for (text, syntax, target) in [(markdown, NoteSyntax.markdown, "paragraph 75"), (list, .markdown, "item 250"), (asciidoc, .asciidoc, "paragraph 75"),
+                                       (markdown, .plain, "paragraph 75")] {
             let string = NSMutableString(string: text)
             let old = MarkdownParser.parse(string, typing: true, syntax: syntax)
             let location = string.range(of: target).location

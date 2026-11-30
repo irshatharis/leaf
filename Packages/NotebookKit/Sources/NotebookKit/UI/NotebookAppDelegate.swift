@@ -132,7 +132,8 @@ extension Workspace {
         return opening
     }
 
-    /// File › Open: any Markdown or AsciiDoc file, anywhere, or a folder such as iCloud Drive to show in the sidebar.
+    /// File › Open: any Markdown, AsciiDoc or plain text note, anywhere, or a folder such as iCloud Drive to show in
+    /// the sidebar.
     func chooseFiles() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = NoteSyntax.noteExtensions.sorted().compactMap { UTType(filenameExtension: $0) } + [.plainText, .folder]

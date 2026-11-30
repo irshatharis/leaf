@@ -453,7 +453,11 @@ public final class SearchIndex {
     /// A note's headings, as the outline shows them: without their Markdown, leaving out lines in code blocks and in
     /// front matter. Goes through the bytes, as it runs on every note in the locations.
     nonisolated static func headings(in text: String, syntax: NoteSyntax = .markdown) -> [Heading] {
-        if syntax == .asciidoc { return asciidocHeadings(in: text) }
+        switch syntax {
+        case .markdown: break
+        case .asciidoc: return asciidocHeadings(in: text)
+        case .plain: return []
+        }
         var headings: [Heading] = []
         var fence: UInt8?
         var inFrontMatter = false

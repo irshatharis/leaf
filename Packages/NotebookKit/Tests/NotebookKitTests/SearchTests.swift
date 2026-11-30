@@ -59,6 +59,17 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(try search(index, "budget quarterly").texts.map(\.item.name), ["Apart", "Together"], "in the order typed, together comes first")
     }
 
+    func testPlainTextNotesAreFoundByNameAndWordsWithoutHeadings() async throws {
+        try write("Travel/Packing.txt", "# Kyoto list\n- passport\n")
+        try write("Travel/build.swift", "let kyoto = 1\n")
+        let index = try await makeIndex()
+        XCTAssertEqual(try search(index, "packing").files.map(\.name), ["Packing"])
+        let results = try search(index, "kyoto")
+        XCTAssertTrue(results.headings.isEmpty, "a # line is no heading in plain text")
+        XCTAssertEqual(results.texts.map(\.item.name), ["Packing"], "code is not searched as a note")
+        XCTAssertEqual(results.texts.first?.snippet, "# Kyoto list")
+    }
+
     func testFoldersHeadingsAndNamesAreFound() async throws {
         try write("Travel/Kyoto trip.md", "# Kyoto trip\n\n## Packing list\n- passport\n\n```\n# not a heading\n```\n")
         try write("Travel/Kyoto/photo.png")

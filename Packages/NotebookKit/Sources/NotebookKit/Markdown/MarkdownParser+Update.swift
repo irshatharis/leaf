@@ -53,6 +53,18 @@ extension MarkdownParser {
         guard editedEnd >= edited.upperBound, editedEnd <= u.count, editedEnd == u.count || u[editedEnd - 1] == 10 else { return readAll() }
         let editedLines = splitLines(u, in: editedStart..<editedEnd, last: last == old.lines.count - 1)
 
+        // Plain text: a line reads the same whatever is around it, so only the edited lines are new.
+        if syntax == .plain {
+            let lineDelta = editedLines.count - (last - first + 1)
+            var lines = Array(old.lines[0..<first])
+            lines += editedLines
+            lines += old.lines[(last + 1)...].map { $0.moved(by: delta, lines: lineDelta, blocks: 0) }
+            let end = first + editedLines.count
+            fingerprint(&lines, u, in: first..<end)
+            let document = MarkdownDocument(lines: lines, blocks: [], length: u.count, syntax: .plain, typing: typing)
+            return Update(document: document, start: first, blockStart: 0, end: end, oldEnd: last + 1, blockEnd: 0, oldBlockEnd: 0)
+        }
+
         // Reading starts again at the last line above the edited ones where it could: not at the first edited line,
         // as the line above it may read differently with what is under it now (a table's header, a list item that
         // a line goes on with).
@@ -116,6 +128,9 @@ extension MarkdownParser {
             blocks = Array(old.blocks[0..<blockStart])
             blocks += AsciiDocParser.Reader.ordered(reader.blocks, lines: &lines, in: start..<end, offset: blockStart)
             newPoints = reader.resumePoints
+        case .plain:
+            // Read above, without places to start again from.
+            return readAll()
         }
 
         // The old lines, blocks and places to start again from where reading stopped, moved along.
@@ -142,6 +157,8 @@ extension MarkdownParser {
             // The inline markup of every line reads the attributes.
             guard attributes == old.attributes else { return readAll() }
             AsciiDocParser.readSpans(&lines, u, in: start..<end, attributes: attributes, typing: typing)
+        case .plain:
+            break
         }
         let document = MarkdownDocument(lines: lines, blocks: blocks, length: u.count, syntax: syntax, typing: typing,
                                         resumePoints: resumePoints, attributes: attributes)

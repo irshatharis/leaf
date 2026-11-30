@@ -70,7 +70,7 @@ final class SearchIndexTests: XCTestCase {
         let names = ["plan", "Plan B", "trip plan", "planets", "the-plan", "airplane", "p l a n", "pan", "Plum and nuts", "explain"]
         for (number, name) in names.enumerated() {
             try write("Folder \(number % 3)/\(name).md", "about \(name)\n", modified: start.addingTimeInterval(Double(number) * 60))
-            try write("Folder \(number % 3)/\(name).txt", modified: start.addingTimeInterval(Double(number) * 30))
+            try write("Folder \(number % 3)/\(name).csv", modified: start.addingTimeInterval(Double(number) * 30))
         }
         let (index, _) = try await makeIndex()
         for query in ["pl", "plan", "p", "an", "pln", "xyz"] {

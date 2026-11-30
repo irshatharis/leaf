@@ -691,9 +691,9 @@ final class NotebookLayoutManager: NSLayoutManager, @preconcurrency NSLayoutMana
         NSAttributedString(string: url?.deletingPathExtension().lastPathComponent ?? target, attributes: [.font: NSFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: missing ? Theme.textTertiary : Theme.text])
             .draw(with: NSRect(x: rect.minX + 36, y: rect.minY + 13, width: rect.width - 52, height: 20), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
         var excerpt = missing ? "This note doesn't exist yet. Click to create it." : ""
-        if let url, !filesOutOfReach, let text = source?.noteText(for: url), NoteSyntax(url: url) == .asciidoc {
+        if let url, !filesOutOfReach, let text = source?.noteText(for: url), NoteSyntax(url: url) != .markdown {
             // AsciiDoc's markup would read badly, as the Markdown left in below doesn't: its first lines as plain text.
-            excerpt = NotePoints.beginning(of: text, title: url.deletingPathExtension().lastPathComponent, maximumLength: 240, syntax: .asciidoc)
+            excerpt = NotePoints.beginning(of: text, title: url.deletingPathExtension().lastPathComponent, maximumLength: 240, syntax: NoteSyntax(url: url))
                 .replacingOccurrences(of: "\n", with: "  ")
         } else if let url, !filesOutOfReach, let text = source?.noteText(for: url) {
             let lines = text.split(separator: "\n", omittingEmptySubsequences: true).prefix(4).map { line -> String in

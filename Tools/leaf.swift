@@ -7,7 +7,7 @@ Usage: leaf [path ...]
 Opens notes and folders in Leaf's window, and returns at once.
 
   leaf                 bring Leaf to the front, opening it if needed
-  leaf note.md ...     open notes; a missing .md, .markdown or .adoc file is created first
+  leaf note.md ...     open notes; a missing .md, .markdown, .adoc or .txt file is created first
   leaf folder          add the folder to the sidebar, or show it there
 
 Options:
@@ -21,7 +21,7 @@ Environment:
                        "-NotebookLibrary ~/test-notes" to try a build on other notes
 """
 
-let noteExtensions: Set<String> = ["md", "markdown", "adoc", "asciidoc"]
+let noteExtensions: Set<String> = ["md", "markdown", "adoc", "asciidoc", "txt", "text"]
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("leaf: \(message)\n".utf8))
@@ -71,7 +71,7 @@ func target(for argument: String) -> Target {
         return .newNote(url)
     }
     if isDirectory.boolValue { return .folder(url) }
-    guard isNote else { fail("\(argument): not a note (Leaf opens .md, .markdown and .adoc files, and folders)") }
+    guard isNote else { fail("\(argument): not a note (Leaf opens .md, .markdown, .adoc and .txt files, and folders)") }
     return .note(url)
 }
 
