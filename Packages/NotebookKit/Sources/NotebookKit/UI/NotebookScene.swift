@@ -406,7 +406,7 @@ struct HeaderSettings: View {
             Picker("Header", selection: $settings.headerMode) {
                 ForEach(HeaderMode.allCases) { Text($0.name).tag($0) }
             }
-            Text("Show on Hover keeps the page clean: the traffic lights and toolbar come in when the pointer reaches the top of the window.")
+            Text("Show on Hover keeps the page clean: the traffic lights and toolbar come in when the pointer is anywhere over their place at the top of the window.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
         }

@@ -35,7 +35,7 @@ This installs `/Applications/Leaf.app` and the `leaf` command into `~/.local/bin
   `LEAF_APP=build/Build/Products/Release/Leaf.app LEAF_APP_ARGS="-NotebookLibrary ~/test-notes" build/leaf a.md`.
 - ⌘P goes to a file, recently opened first. ⌘K runs a command. ⌥⌘F searches inside notes.
 - ⌘B toggles the sidebar, ⇧⌘B the outline. ⌘L makes a checklist, ⇧⌘L a link.
-- The header is hidden; move the pointer to the top edge to show it, or run Show Header from ⌘K to keep it.
+- With the header set to Show on Hover, it comes in when the pointer is anywhere over its place at the top of the window.
 
 ## License
 

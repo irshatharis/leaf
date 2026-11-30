@@ -89,7 +89,7 @@ private extension View {
 }
 
 /// The window's title bar without a title. Its header, the traffic lights and toolbar, is always shown or comes in
-/// while the pointer is at the top edge (`HeaderHover`). Keys as in Neovim: ⌃O and ⌃I go back and forward, ⌃N and ⌃P
+/// while the pointer is over its place (`HeaderHover`). Keys as in Neovim: ⌃O and ⌃I go back and forward, ⌃N and ⌃P
 /// act as the down and up arrows in every list.
 private struct WindowChrome: NSViewRepresentable {
     let mode: HeaderMode
@@ -105,8 +105,9 @@ private struct WindowChrome: NSViewRepresentable {
     }
 }
 
-/// Covers the window, under everything and never hit, to watch a strip along its top edge with one tracking area. The
-/// header is the title bar's view, which holds the traffic lights and the toolbar, so they fade together.
+/// Covers the window, under everything and never hit, to watch the header's place with one tracking area: the window's
+/// width, from its top edge to the header's bottom. The header is the title bar's view, which holds the traffic lights
+/// and the toolbar, so they fade together.
 final class HeaderZoneView: NSView {
     let hover = HeaderHover()
     var back: () -> Void = {}
@@ -162,8 +163,8 @@ final class HeaderZoneView: NSView {
         zone = nil
         guard mode == .onHover, let window, let content = window.contentView else { return }
         hover.headerHeight = content.bounds.height - window.contentLayoutRect.maxY
-        let strip = NSRect(x: 0, y: content.bounds.height - hover.zoneHeight, width: content.bounds.width, height: hover.zoneHeight)
-        let area = NSTrackingArea(rect: convert(strip, from: nil), options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways],
+        let place = NSRect(x: 0, y: content.bounds.height - hover.headerHeight, width: content.bounds.width, height: hover.headerHeight)
+        let area = NSTrackingArea(rect: convert(place, from: nil), options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways],
                                   owner: self, userInfo: nil)
         addTrackingArea(area)
         zone = area
