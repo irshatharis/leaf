@@ -19,7 +19,7 @@ extension FormatCommand {
         case .highlight: MenuKeys.text("H", control: true)
         case .code: MenuKeys.text("E")
         case .link: MenuKeys.text("L", shift: true)
-        case .checklist: MenuKeys.text("L")
+        case .checklist: nil
         case .bulletedList: MenuKeys.text("7", shift: true)
         case .numberedList: MenuKeys.text("9", shift: true)
         case .quote: MenuKeys.text("'")
@@ -50,14 +50,14 @@ enum SharedMenus {
         }
         if lists {
             entries.append(.divider)
-            let checklist = editor.checklistAction
             for command in FormatCommand.lists {
-                // Checklist says what it will do: over to-dos it ticks them or unticks them.
-                let (name, symbol) = command == .checklist ? (checklist.name, checklist.symbol) : (command.name, command.symbol)
-                let checked = command == .checklist ? false : current == command
-                entries.append(MenuEntry(name, symbol, keys: command.keys, checked: checked) { [weak editor] in
+                entries.append(MenuEntry(command.name, command.symbol, keys: command.keys, checked: current == command) { [weak editor] in
                     editor?.perform(command)
                 })
+                let tick = editor.checklistAction
+                if command == .checklist, tick != .makeTodos {
+                    entries.append(MenuEntry(tick.name, tick.symbol, keys: MenuKeys.text("L")) { [weak editor] in editor?.toggleTodos() })
+                }
             }
         }
         return entries

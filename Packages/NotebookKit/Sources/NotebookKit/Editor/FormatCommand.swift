@@ -60,14 +60,14 @@ enum FormatCommand: CaseIterable, Identifiable {
     static let lists: [FormatCommand] = [.checklist, .bulletedList, .numberedList, .quote]
 }
 
-/// What Checklist (⌘L) does for the lines the selection touches: to-dos all ticked or all unticked, as a click on their
-/// circles does, or the lines that aren't to-dos made to-dos.
+/// What ⌘L does for the lines the selection touches: to-dos all ticked or all unticked, as a click on their circles does,
+/// or the lines that aren't to-dos made to-dos. Checklist itself only adds or removes the box.
 enum ChecklistAction: Equatable {
     case makeTodos, markDone, markNotDone
 
     var name: String {
         switch self {
-        case .makeTodos: FormatCommand.checklist.name
+        case .makeTodos: "Make To-do"
         case .markDone: "Mark as Done"
         case .markNotDone: "Mark as Not Done"
         }
@@ -95,7 +95,7 @@ extension EditorController {
         case .highlight: toggle(.highlight)
         case .code: toggle(.code)
         case .link: insertLink()
-        case .checklist: toggleTodos()
+        case .checklist: setLineFormat(.checklist)
         case .bulletedList: setLineFormat(.bullets)
         case .numberedList: setLineFormat(.numbered)
         case .quote: setLineFormat(.quote)
@@ -114,11 +114,6 @@ extension EditorController {
         case .quote: return .quote
         default: return .body
         }
-    }
-
-    /// What the command is called for the selection: Checklist says what it will do.
-    func name(of command: FormatCommand) -> String {
-        command == .checklist ? checklistAction.name : command.name
     }
 
     /// Whether the caret or the selection is in text with this formatting.

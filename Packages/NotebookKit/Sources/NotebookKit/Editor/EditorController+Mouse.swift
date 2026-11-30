@@ -386,9 +386,9 @@ extension MarkdownTextView {
     @objc func makeBody(_ sender: Any?) { controller?.setLineFormat(.body) }
     @objc func makeBulletedList(_ sender: Any?) { controller?.setLineFormat(.bullets) }
     @objc func makeNumberedList(_ sender: Any?) { controller?.setLineFormat(.numbered) }
-    /// Checklist (⌘L): ticks the to-dos or unticks them, or makes the lines to-dos (`EditorController.toggleTodos`).
+    @objc func makeChecklist(_ sender: Any?) { controller?.setLineFormat(.checklist) }
+    /// ⌘L: ticks the to-dos or unticks them, or makes the lines to-dos (`EditorController.toggleTodos`).
     @objc func toggleTodo(_ sender: Any?) { controller?.toggleTodos() }
-    @objc func removeCheckbox(_ sender: Any?) { controller?.removeCheckboxes() }
     @objc func makeQuote(_ sender: Any?) { controller?.setLineFormat(.quote) }
     @objc func insertTable(_ sender: Any?) { controller?.insertTable() }
     @objc func addTableRowAbove(_ sender: Any?) { controller?.editTable(.addRow(above: true)) }
@@ -398,7 +398,6 @@ extension MarkdownTextView {
     @objc func deleteTableRow(_ sender: Any?) { controller?.editTable(.deleteRow) }
     @objc func deleteTableColumn(_ sender: Any?) { controller?.editTable(.deleteColumn) }
     @objc func deleteTable(_ sender: Any?) { controller?.editTable(.deleteTable) }
-    @objc func markChecked(_ sender: Any?) { controller?.toggleChecked() }
     @objc func addLink(_ sender: Any?) { controller?.insertLink() }
     @objc func indentLines(_ sender: Any?) { controller?.indent(by: 1) }
     @objc func outdentLines(_ sender: Any?) { controller?.indent(by: -1) }

@@ -13,7 +13,7 @@ final class CaretContext {
     var hasReminder = false
     /// The caret is in a table typed in as a grid: Table opens the table's menu, and Next Cell shows.
     var isInTable = false
-    /// What Checklist (⌘L) does for the lines the selection touches, for the Format menu to say.
+    /// What ⌘L does for the lines the selection touches, for the Format menu to say.
     var checklist = ChecklistAction.makeTodos
 }
 

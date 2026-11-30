@@ -117,16 +117,21 @@ extension Workspace {
             let format = "Format"
             let styles: [(FormatCommand, [String])] = [
                 (.title, ["⇧", "⌘", "T"]), (.heading, ["⇧", "⌘", "H"]), (.subheading, ["⇧", "⌘", "J"]), (.body, []),
-                (.checklist, ["⌘", "L"]), (.bulletedList, ["⇧", "⌘", "7"]), (.numberedList, ["⇧", "⌘", "9"]), (.quote, ["⌘", "'"]),
+                (.checklist, []), (.bulletedList, ["⇧", "⌘", "7"]), (.numberedList, ["⇧", "⌘", "9"]), (.quote, ["⌘", "'"]),
                 (.bold, []), (.italic, ["⌘", "I"]), (.strikethrough, ["⇧", "⌘", "X"]), (.highlight, ["⌃", "⌘", "H"]),
                 (.code, ["⌘", "E"]), (.link, ["⇧", "⌘", "L"]),
             ]
             for (command, keys) in styles {
-                list.append(PaletteCommand(id: "format-\(command.name)", title: editor.name(of: command), symbol: command.symbol, section: format, keys: keys,
+                list.append(PaletteCommand(id: "format-\(command.name)", title: command.name, symbol: command.symbol, section: format, keys: keys,
                                            keywords: ["format", "style"]) { [self] in
                     editor.perform(command)
                 })
             }
+            let tick = editor.checklistAction
+            list.append(PaletteCommand(id: "format-tick", title: tick.name, symbol: tick.symbol, section: format, keys: ["⌘", "L"],
+                                       keywords: ["todo", "to-do", "done", "check", "tick"]) { [self] in
+                editor.toggleTodos()
+            })
         }
 
         let new = "New"

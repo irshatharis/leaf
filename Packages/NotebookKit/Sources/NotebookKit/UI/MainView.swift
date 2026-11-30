@@ -302,7 +302,7 @@ struct DocumentToolbar: ToolbarContent {
                 FormatMenu(workspace: workspace)
                     .disabled(!note.isLoaded)
                 Button { workspace.editor.beginEditing(then: .checklist) } label: { Label("Checklist", systemImage: "checklist") }
-                    .help("Checklist (⌘L)")
+                    .help("Checklist")
                     .disabled(!note.isLoaded)
                 TableButton(editor: workspace.editor)
                     .disabled(!note.isLoaded)

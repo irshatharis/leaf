@@ -1135,7 +1135,7 @@ extension EditorController {
         return first...max(first, document.lineIndex(containing: max(selection.location, selection.upperBound - (selection.length > 0 ? 1 : 0))))
     }
 
-    /// What Checklist (⌘L) does for the lines the selection touches, blank lines aside.
+    /// What ⌘L does for the lines the selection touches, blank lines aside.
     var checklistAction: ChecklistAction {
         guard !document.lines.isEmpty else { return .makeTodos }
         var anyOpen = false
@@ -1148,7 +1148,7 @@ extension EditorController {
         return !anyTodo ? .makeTodos : anyOpen ? .markDone : .markNotDone
     }
 
-    /// Checklist (⌘L): over to-dos, ticks them all if one is open and unticks them all if not, each as a click on its
+    /// ⌘L: over to-dos, ticks them all if one is open and unticks them all if not, each as a click on its
     /// circle does, a repeating one writing its next, in one change Undo takes back. Over lines that aren't all
     /// to-dos, makes the others to-dos.
     func toggleTodos() {
@@ -1163,12 +1163,6 @@ extension EditorController {
         for line in lines.reversed() { setTodoDone(line: line, done) }
         manager?.setActionName(done ? "Check" : "Uncheck")
         if opens { manager?.endUndoGrouping() }
-    }
-
-    /// Remove Checkbox: the to-dos the selection touches become plain text.
-    func removeCheckboxes() {
-        guard checklistAction != .makeTodos else { return }
-        setLineFormat(.body)
     }
 
     /// ⌘⇧U as in Notes: ticks or unticks the tasks the selection touches.

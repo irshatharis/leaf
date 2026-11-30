@@ -77,7 +77,7 @@ final class TodoShortcutTests: XCTestCase {
     func testTheMenuSaysWhatCommandLWillDo() {
         let h = EditorHarness("- [ ] Call mum\n- [x] Pack\nBuy milk")
         func title() -> String? {
-            SharedMenus.format(h.editor, styleSize: 13).first { $0.keys == FormatCommand.checklist.keys }?.title
+            SharedMenus.format(h.editor, styleSize: 13).first { $0.keys == MenuKeys.text("L") }?.title
         }
         h.caret(h.range(of: "mum").location)
         XCTAssertEqual(title(), "Mark as Done")
@@ -86,7 +86,7 @@ final class TodoShortcutTests: XCTestCase {
         XCTAssertEqual(title(), "Mark as Not Done")
         XCTAssertEqual(h.editor.caretContext.checklist, .markNotDone)
         h.caret(h.range(of: "milk").location)
-        XCTAssertEqual(title(), "Checklist")
+        XCTAssertNil(title(), "on a line that isn't a to-do the menu has Checklist alone")
         XCTAssertEqual(h.editor.caretContext.checklist, .makeTodos)
         h.select(NSRange(location: 0, length: (h.text as NSString).length))
         XCTAssertEqual(h.editor.caretContext.checklist, .makeTodos, "not all of them to-dos")
@@ -99,10 +99,15 @@ final class TodoShortcutTests: XCTestCase {
         XCTAssertEqual(h.editor.caretContext.checklist, .markNotDone)
     }
 
-    func testRemoveCheckboxTakesTheBoxAway() {
+    func testChecklistAddsAndRemovesTheBoxWhileCommandLTicks() {
         let h = EditorHarness("- [ ] Call mum\nNext")
         h.caret(h.range(of: "mum").location)
-        h.command(#selector(MarkdownTextView.removeCheckbox(_:)))
-        XCTAssertEqual(h.text, "Call mum\nNext")
+        h.command(#selector(MarkdownTextView.makeChecklist(_:)))
+        XCTAssertEqual(h.text, "Call mum\nNext", "Checklist on a to-do takes the box away")
+        h.command(#selector(MarkdownTextView.makeChecklist(_:)))
+        XCTAssertEqual(h.text, "- [ ] Call mum\nNext", "and puts it back")
+        h.editor.perform(.checklist)
+        XCTAssertEqual(h.text, "Call mum\nNext", "the toolbar's Checklist does the same")
+        XCTAssertNil(FormatCommand.checklist.keys, "⌘L is the tick's, not Checklist's")
     }
 }
