@@ -3,8 +3,8 @@ import SwiftUI
 import AppKit
 #endif
 
-/// Notebook's own licence and those of the code it is built with, which every copy has to carry, the App Store's too:
-/// in the About window on the Mac and in Settings › Acknowledgements on iPhone and iPad.
+/// Leaf's own licence, its credit to Notebook, and the licences of the code it is built with, which every copy has to
+/// carry, the App Store's too: in the About window on the Mac and in Settings › Acknowledgements on iPhone and iPad.
 enum Acknowledgements {
     struct Entry: Identifiable {
         let name: String
@@ -15,11 +15,10 @@ enum Acknowledgements {
     }
 
     static let notebook = """
-        Copyright © 2026 Lukas Kaibel.
+        Leaf is a modified version of Notebook by Lukas Kaibel, whose source code is at github.com/lukaskaibel/notebook.
 
-        Notebook is free software: its source code is at github.com/lukaskaibel/notebook, under the GNU General \
-        Public License, version 3, with an additional permission for elk-swift (see the README there). It comes \
-        with no warranty.
+        Leaf is free software under the GNU General Public License, version 3 (gnu.org/licenses/gpl-3.0), with an \
+        additional permission for elk-swift, as Notebook is. It comes with no warranty.
         """
 
     static let notebookSource = URL(string: "https://github.com/lukaskaibel/notebook")!
@@ -61,7 +60,7 @@ enum Acknowledgements {
     }
 
     #if os(macOS)
-    /// The credits of the About window: Notebook's licence, then each package's name, link and licence.
+    /// The credits of the About window: Leaf's licence and Notebook's credit, then each package's name, link and licence.
     static var credits: NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
@@ -88,7 +87,7 @@ enum Acknowledgements {
 }
 
 #if os(iOS)
-/// Settings › Acknowledgements: Notebook's licence, then each package's, with a link to its source.
+/// Settings › Acknowledgements: Leaf's licence and Notebook's credit, then each package's, with a link to its source.
 struct AcknowledgementsView: View {
     var body: some View {
         List {
