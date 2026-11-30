@@ -567,6 +567,11 @@ enum DebugRemote {
             for button in buttons { log("  button: \(button.title)") }
             if argument.hasPrefix("press ") { buttons.first { $0.title == String(argument.dropFirst(6)) }?.performClick(nil) }
             if argument == "cancel" { (sheet as? NSSavePanel)?.cancel(nil) ?? window.endSheet(sheet, returnCode: .cancel) }
+        case "panel":
+            // panel: the Open panel Leaf is waiting on (Open Folder…, Choose a Folder…) closes as clicking Open does,
+            // with the folder it shows. Its buttons are in another process, out of the remote's reach.
+            guard NSApp.modalWindow is NSOpenPanel else { log("panel: none"); break }
+            NSApp.stopModal(withCode: .OK)
         case "attachfiles":
             // attachfiles <path>[|<path>…]: what choosing those files in Attach File's Open panel puts in the note.
             guard let editor else { log("attachfiles: no note"); break }
@@ -633,7 +638,7 @@ enum DebugRemote {
                 log("reopen: \(error == noErr ? "sent" : "error \(error)")")
             }
         case "samplenotes":
-            // samplenotes <folder>: what Try Sample Notes… does once a folder is chosen.
+            // samplenotes <folder>: what Try Sample Notes does on iPhone and iPad, in that folder.
             workspace?.addSampleNotes(in: URL(fileURLWithPath: argument, isDirectory: true))
         case "importnotes":
             // importnotes <path>[|<path>…]: what Import from Apple Notes… does once Notes' export is chosen.
