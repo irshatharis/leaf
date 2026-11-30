@@ -75,7 +75,11 @@ struct TodosScrollRequest: Equatable {
 }
 
 /// The keys of the row selected.
-enum TodosKey { case up, down, delete, enter, escape }
+enum TodosKey {
+    case up, down, delete, enter, escape
+    /// Checklist (⌘L): ticks the to-do, or unticks it, as its circle does.
+    case toggle
+}
 
 /// What the table asks To-dos to do.
 struct TodosTableActions {
@@ -622,6 +626,11 @@ final class TodosTableView: NSTableView {
     /// Edit › Delete.
     @objc func delete(_ sender: Any?) {
         if controller?.actions?.key(.delete) != true { beep() }
+    }
+
+    /// Format › Mark as Done (⌘L), as the note's text has it.
+    @objc func toggleTodo(_ sender: Any?) {
+        if controller?.actions?.key(.toggle) != true { beep() }
     }
 
     override var acceptsFirstResponder: Bool { true }

@@ -199,12 +199,21 @@ public struct NotebookScene: Scene {
                 formatButton(.subheading, #selector(MarkdownTextView.makeSubheading(_:)), "j", [.command, .shift])
                 formatButton(.body, #selector(MarkdownTextView.makeBody(_:)), nil, [])
                 Divider()
-                formatButton(.checklist, #selector(MarkdownTextView.makeChecklist(_:)), "l", .command)
+                // To the note's text, or in To-dos to the row selected (`TodosTableView`).
+                Button { NSApp.sendAction(#selector(MarkdownTextView.toggleTodo(_:)), to: nil, from: nil) } label: {
+                    Label(checklist.name, systemImage: checklist.symbol)
+                }
+                .keyboardShortcut("l", modifiers: .command)
+                .disabled(!workspace.hasNoteInFront && !workspace.showsTodos)
                 Button { NSApp.sendAction(#selector(MarkdownTextView.markChecked(_:)), to: nil, from: nil) } label: {
                     Label("Mark as Checked", systemImage: "checkmark.circle")
                 }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 .disabled(!workspace.hasNoteInFront)
+                Button { NSApp.sendAction(#selector(MarkdownTextView.removeCheckbox(_:)), to: nil, from: nil) } label: {
+                    Label("Remove Checkbox", systemImage: "list.bullet")
+                }
+                .disabled(!workspace.hasNoteInFront || checklist == .makeTodos)
                 formatButton(.bulletedList, #selector(MarkdownTextView.makeBulletedList(_:)), "7", [.command, .shift])
                 formatButton(.numberedList, #selector(MarkdownTextView.makeNumberedList(_:)), "9", [.command, .shift])
                 formatButton(.quote, #selector(MarkdownTextView.makeQuote(_:)), "'", .command)
@@ -254,6 +263,12 @@ public struct NotebookScene: Scene {
         let button = Button { workspace.sendToNote(action) } label: { Label(title, systemImage: symbol) }
             .disabled(workspace.activeEditor()?.editor.caretContext.isInTable != true)
         if let key { button.keyboardShortcut(key, modifiers: modifiers) } else { button }
+    }
+
+    /// What Checklist (⌘L) does now: in To-dos it ticks the to-do selected, which is open.
+    private var checklist: ChecklistAction {
+        if workspace.hasNoteInFront { return workspace.activeEditor()?.editor.caretContext.checklist ?? .makeTodos }
+        return workspace.showsTodos ? .markDone : .makeTodos
     }
 
     private func formatButton(_ command: FormatCommand, _ action: Selector, _ key: Character?, _ modifiers: EventModifiers, name: String? = nil) -> some View {

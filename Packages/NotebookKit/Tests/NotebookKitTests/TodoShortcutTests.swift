@@ -11,7 +11,7 @@ final class TodoShortcutTests: XCTestCase {
     /// What a click on the circle of the to-do on the first line makes of `text`.
     private func clickingTheCircle(_ text: String) -> String {
         let h = EditorHarness(text)
-        h.click(at: h.point(of: h.range(of: "[").location + 1))
+        h.click(at: h.point(of: h.range(of: "[ ]").location))
         return h.text
     }
 

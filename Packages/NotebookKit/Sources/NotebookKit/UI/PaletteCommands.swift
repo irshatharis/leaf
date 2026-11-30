@@ -122,7 +122,7 @@ extension Workspace {
                 (.code, ["⌘", "E"]), (.link, ["⇧", "⌘", "L"]),
             ]
             for (command, keys) in styles {
-                list.append(PaletteCommand(id: "format-\(command.name)", title: command.name, symbol: command.symbol, section: format, keys: keys,
+                list.append(PaletteCommand(id: "format-\(command.name)", title: editor.name(of: command), symbol: command.symbol, section: format, keys: keys,
                                            keywords: ["format", "style"]) { [self] in
                     editor.perform(command)
                 })
