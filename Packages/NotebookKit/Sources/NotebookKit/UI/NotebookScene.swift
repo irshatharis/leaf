@@ -53,7 +53,7 @@ public struct NotebookScene: Scene {
                 .disabled(workspace.fileInFront == nil && !workspace.isMainWindowInFront)
                 Button { workspace.attachFiles() } label: { Label("Attach File…", systemImage: "paperclip") }
                     .keyboardShortcut("a", modifiers: [.command, .shift])
-                    .disabled(!workspace.hasNoteInFront)
+                    .disabled(!workspace.hasMarkupNoteInFront)
             }
             CommandGroup(replacing: .textEditing) {
                 TextCommands(workspace: workspace, settings: settings)
@@ -205,7 +205,7 @@ public struct NotebookScene: Scene {
                     Label(checklist.name, systemImage: checklist.symbol)
                 }
                 .keyboardShortcut("l", modifiers: .command)
-                .disabled(!workspace.hasNoteInFront && !workspace.showsTodos)
+                .disabled(!workspace.hasMarkupNoteInFront && !workspace.showsTodos)
                 formatButton(.bulletedList, #selector(MarkdownTextView.makeBulletedList(_:)), "7", [.command, .shift])
                 formatButton(.numberedList, #selector(MarkdownTextView.makeNumberedList(_:)), "9", [.command, .shift])
                 formatButton(.quote, #selector(MarkdownTextView.makeQuote(_:)), "'", .command)
@@ -230,7 +230,7 @@ public struct NotebookScene: Scene {
                     Label(workspace.isDrawingInFront ? "Stop Drawing" : "Drawing", systemImage: "pencil.tip.crop.circle")
                 }
                 // A PDF is drawn on too.
-                .disabled(!workspace.isMainWindowInFront || (workspace.note == nil && workspace.currentPDF == nil))
+                .disabled(!workspace.isMainWindowInFront || (workspace.note == nil ? workspace.currentPDF == nil : !workspace.hasMarkupNoteInFront))
                 Divider()
                 formatButton(.indent, #selector(MarkdownTextView.indentLines(_:)), "]", [.command, .option], name: "Increase Indent")
                 formatButton(.outdent, #selector(MarkdownTextView.outdentLines(_:)), "[", [.command, .option], name: "Decrease Indent")
@@ -266,7 +266,7 @@ public struct NotebookScene: Scene {
     private func formatButton(_ command: FormatCommand, _ action: Selector, _ key: Character?, _ modifiers: EventModifiers, name: String? = nil) -> some View {
         Button { NSApp.sendAction(action, to: nil, from: nil) } label: { Label(name ?? command.name, systemImage: command.symbol) }
             .keyboardShortcut(key.map { KeyboardShortcut(KeyEquivalent($0), modifiers: modifiers) })
-            .disabled(!workspace.hasNoteInFront)
+            .disabled(!workspace.hasMarkupNoteInFront)
     }
 }
 

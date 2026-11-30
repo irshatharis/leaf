@@ -155,6 +155,7 @@ extension EditorController {
     // MARK: - Return
 
     func insertNewline() -> Bool {
+        guard syntax != .plain else { return false }
         // Return over text selected in a cell: a new row under it, as from its end.
         if self.selection.length > 0, let grid = activeGrid, self.selection.location >= grid.range.location, self.selection.upperBound <= grid.range.upperBound {
             setSelection(NSRange(location: self.selection.upperBound, length: 0))
@@ -892,7 +893,8 @@ extension EditorController {
     }
 
     func shouldInsert(_ replacement: String, in range: NSRange) -> Bool {
-        guard !isPerformingEdit, !hasMarkedText else { return true }
+        // A plain note has no Markdown for typing to make: every character goes in as it is typed.
+        guard syntax != .plain, !isPerformingEdit, !hasMarkedText else { return true }
         // In a table typed in as a grid: a `|` stays in its cell, and nothing typed over several cells takes their pipes.
         if let handled = insertInGrid(replacement, in: range) { return handled }
         let text = nsText
@@ -1075,7 +1077,7 @@ extension EditorController {
     /// Turns the lines the selection touches into headings, list items, tasks, quotes or plain text.
     func setLineFormat(_ format: LineFormat) {
         let selection = self.selection
-        guard !document.lines.isEmpty else { return }
+        guard syntax != .plain, !document.lines.isEmpty else { return }
         // Picked rather than typed: the #s of a heading don't show on a touch keyboard.
         typedHeading = nil
         let text = nsText
@@ -1174,6 +1176,7 @@ extension EditorController {
     }
 
     func insertLink() {
+        guard syntax != .plain else { return }
         let selection = self.selection
         if selection.length > 0, syntax == .asciidoc {
             // `link:#[words]` until the address is typed in the link editor.

@@ -78,6 +78,13 @@ extension EditorController {
     @discardableResult
     func paste(from pasteboard: NSPasteboard, at index: Int?) -> Bool {
         let target = index.map { NSRange(location: $0, length: 0) } ?? selection
+        // A plain note takes text as it is, and pictures and files not at all: it has no way to show them.
+        if syntax == .plain {
+            guard let string = pasteboard.string(forType: .string) else { return false }
+            let normalized = string.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            replace(target, with: normalized, select: NSRange(location: target.location + (normalized as NSString).length, length: 0), actionName: "Paste")
+            return true
+        }
         let fragment = pasteboard.data(forType: Self.fragmentType).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }?["markdown"]
         if pasteIntoGrid(pasteboard.string(forType: .string) ?? fragment, at: target) { return true }
 

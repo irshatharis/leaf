@@ -13,6 +13,12 @@ extension Workspace {
         isMainWindowInFront && note?.isLoaded == true
     }
 
+    /// A note in front that Format, Attach File and Drawing can write into: not a plain text one, which has no Markdown
+    /// to write them in.
+    var hasMarkupNoteInFront: Bool {
+        hasNoteInFront && NoteSyntax(url: note?.url) != .plain
+    }
+
     /// Edit › Find, in the note's find bar, as in TextEdit: wherever the keyboard is, it finds in the note in front.
     func find(_ action: NSTextFinder.Action) {
         guard let textView = activeEditor()?.editor.textView else { return beep() }

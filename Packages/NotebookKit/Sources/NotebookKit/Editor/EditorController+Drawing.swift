@@ -59,8 +59,9 @@ extension EditorController {
     /// drawing on screen, or in a new drawing put in at the caret or on screen; with `character`, in a new drawing at
     /// the line of that character.
     public func beginDrawing(in picture: URL? = nil, atCharacter character: Int? = nil) {
-        // Not while the note is between screens: the canvases and the tools need it on one.
-        guard !isDrawing, !isLoading, !isWaitingForText, isInWindow, assetsFolder != nil else { return }
+        // Not while the note is between screens: the canvases and the tools need it on one. Not in a plain note, which
+        // can't show a drawing.
+        guard syntax != .plain, !isDrawing, !isLoading, !isWaitingForText, isInWindow, assetsFolder != nil else { return }
         closeSuggestions()
         let top = scrollTop
         let session = DrawingSession()

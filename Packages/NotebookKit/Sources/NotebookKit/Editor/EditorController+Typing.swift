@@ -80,7 +80,7 @@ extension EditorController {
     /// Bold, italics, strikethrough, highlight or code on or off, by the rules of `MarkdownEditing`: at the end of a
     /// style it leaves it, just behind it goes back in, a second press puts back what the first took off.
     func toggle(_ style: MarkdownSyntax.Style) {
-        guard !isWaitingForText else { return }
+        guard syntax != .plain, !isWaitingForText else { return }
         guard isInProse else { return toggleWords(style) }
         let state = markdownState
         let restoring = unwrapped.flatMap { $0.style == style && $0.text == state.text ? $0.range : nil }
@@ -89,9 +89,10 @@ extension EditorController {
         unwrapped = result.unwrapped.map { MarkdownUnwrapped(style: style, range: $0, text: result.state.text) }
     }
 
-    /// Whether the caret (or the start of the selection) is in text that is Markdown: not in code, maths, a table or
-    /// front matter, whose lines have rules of their own.
+    /// Whether the caret (or the start of the selection) is in text that is Markdown: not in a plain note, nor in code,
+    /// maths, a table or front matter, whose lines have rules of their own.
     var isInProse: Bool {
+        guard syntax != .plain else { return false }
         guard !document.lines.isEmpty else { return true }
         let start = document.lineIndex(containing: selection.location)
         let end = document.lineIndex(containing: max(selection.location, selection.upperBound - (selection.length > 0 ? 1 : 0)))

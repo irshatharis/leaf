@@ -30,7 +30,7 @@ extension Workspace {
     /// Format › Highlight (⌃⌘H): in a note it marks the text selected as highlighted, in a PDF it highlights the text
     /// selected on its pages.
     var canHighlight: Bool {
-        hasNoteInFront || (isMainWindowInFront && canHighlightPDF)
+        hasMarkupNoteInFront || (isMainWindowInFront && canHighlightPDF)
     }
 
     func highlight() {

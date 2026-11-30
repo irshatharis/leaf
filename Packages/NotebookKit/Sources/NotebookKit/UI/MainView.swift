@@ -295,9 +295,10 @@ struct DocumentToolbar: ToolbarContent {
         .sharedBackgroundVisibility(.hidden)
 
         // The note's tools in the middle, over the note, as in Notes: Format, Checklist, Table, Attach and Drawing; a
-        // PDF's pen there too. (Between two flexible spaces instead, they would sit off the middle by the width of the
-        // title before it, which is there while it doesn't show.)
-        if workspace.currentURL != nil, let note = workspace.note {
+        // PDF's pen there too; none for a plain text note, which has no Markdown for them. (Between two flexible spaces
+        // instead, they would sit off the middle by the width of the title before it, which is there while it doesn't
+        // show.)
+        if workspace.currentURL != nil, let note = workspace.note, NoteSyntax(url: note.url) != .plain {
             ToolbarItemGroup(placement: .principal) {
                 FormatMenu(workspace: workspace)
                     .disabled(!note.isLoaded)
