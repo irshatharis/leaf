@@ -1,0 +1,9 @@
+.assetsignore
+wrangler.jsonc
+deploy.sh
+tools
+.DS_Store
+.gitkeep
+.wrangler
+.gitignore
+worker.js
