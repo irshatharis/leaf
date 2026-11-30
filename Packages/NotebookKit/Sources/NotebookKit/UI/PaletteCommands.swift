@@ -273,6 +273,12 @@ extension Workspace {
                                    keywords: ["preferences"]) {
             actions.openSettings(nil)
         })
+        if CommandLineTool.bundled.isAvailable {
+            list.append(PaletteCommand(id: "install-command", title: "Install Command Line Tool…", symbol: "terminal", section: settingsSection,
+                                       keywords: ["leaf", "shell", "cli", "path"]) {
+                CommandLineTool.install()
+            })
+        }
         #else
         list.append(PaletteCommand(id: "settings", title: "Settings", symbol: "gearshape", section: settingsSection, keywords: ["preferences"]) {
             actions.openSettings(nil)

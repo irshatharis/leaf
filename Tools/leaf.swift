@@ -1,4 +1,5 @@
-// leaf: opens notes and folders in Leaf's window from the terminal. Built by Tools/build.sh into build/leaf.
+// leaf: opens notes and folders in Leaf's window from the terminal. Built into Leaf.app as Contents/Helpers/leaf
+// (Config/leaf-command.sh), which Install Command Line Tool links to from /usr/local/bin.
 import AppKit
 
 let usage = """
@@ -19,7 +20,8 @@ Options:
   --                   treat what follows as paths, even if it starts with -
 
 Environment:
-  LEAF_APP             the Leaf.app to open (default /Applications/Leaf.app)
+  LEAF_APP             the Leaf.app to open (default: the one this command is in,
+                       else /Applications/Leaf.app)
   LEAF_APP_ARGS        arguments for Leaf when the command starts it, such as
                        "-NotebookLibrary ~/test-notes" to try a build on other notes
 """
@@ -174,9 +176,17 @@ if newWindows {
     for case .folder(let url) in paths.map(target(for:)) { fail("\(url.path): a folder opens in Leaf's window, not one of its own (leave out -n)") }
 }
 
-let app = URL(fileURLWithPath: expandingTilde(ProcessInfo.processInfo.environment["LEAF_APP"] ?? "/Applications/Leaf.app")).standardizedFileURL
+/// The Leaf.app this command is in, through the link to it that Install Command Line Tool made; a copy of the command
+/// on its own opens the one in Applications.
+func containingApp() -> URL {
+    guard let helpers = Bundle.main.executableURL?.resolvingSymlinksInPath().deletingLastPathComponent(),
+          helpers.path.hasSuffix(".app/Contents/Helpers") else { return URL(fileURLWithPath: "/Applications/Leaf.app") }
+    return helpers.deletingLastPathComponent().deletingLastPathComponent()
+}
+
+let app = (ProcessInfo.processInfo.environment["LEAF_APP"].map { URL(fileURLWithPath: expandingTilde($0)) } ?? containingApp()).standardizedFileURL
 guard let bundle = Bundle(url: app), let bundleID = bundle.bundleIdentifier else {
-    fail("no Leaf at \(app.path) (run Tools/build.sh, or set LEAF_APP)")
+    fail("no Leaf at \(app.path) (set LEAF_APP to where Leaf is)")
 }
 
 if showsVersion {

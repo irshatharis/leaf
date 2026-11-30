@@ -199,6 +199,7 @@
 				F1000000000000000000006F /* Embed Foundation Extensions */,
 				F10000000000000000000115 /* NotebookKit's resources */,
 				F10000000000000000000114 /* Embed Frameworks */,
+				F10000000000000000000118 /* The leaf command */,
 			);
 			buildRules = (
 			);
@@ -436,6 +437,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/Config/notebookkit-resources.sh\"\n";
+		};
+		F10000000000000000000118 /* The leaf command */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Tools/leaf.swift",
+				"$(SRCROOT)/Config/leaf-command.sh",
+			);
+			name = "The leaf command";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/leaf",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Config/leaf-command.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

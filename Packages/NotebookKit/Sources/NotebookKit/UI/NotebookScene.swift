@@ -28,6 +28,9 @@ public struct NotebookScene: Scene {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Leaf") { Acknowledgements.showAbout() }
+                if CommandLineTool.bundled.isAvailable {
+                    Button("Install Command Line Tool…") { CommandLineTool.install() }
+                }
             }
             CommandGroup(replacing: .importExport) {
                 Button { workspace.chooseAppleNotesExport() } label: { Label("Import from Apple Notes…", systemImage: "square.and.arrow.down.on.square") }
