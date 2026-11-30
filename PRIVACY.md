@@ -79,9 +79,10 @@ until you delete it in iCloud's storage settings. Your notes are your files and 
 
 ## Sample notes
 
-Try Sample Notes… on the first screen writes sample notes to a folder Sample Notes, in the folder you pick on the Mac
-and in Notebook's own folder on iPhone and iPad; Debug builds can also write them to a folder you name
-(`-NotebookDemo YES`), for the README's pictures. They are made up, and nothing about them is sent anywhere.
+Try Sample Notes on the first screen on iPhone and iPad writes sample notes to a folder Sample Notes in Notebook's own
+folder; Debug builds can also write them to a folder you name (`-NotebookDemo YES`), for the README's pictures. On the
+Mac the first screen makes a Leaf folder in iCloud Drive or Documents, if you choose one, with a short welcome note in
+it. Neither is sent anywhere by Leaf.
 
 ## Questions
 

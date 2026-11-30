@@ -72,7 +72,7 @@ struct MainView: View {
                 openSettings()
             },
             newFolder: { workspace.newFolder() },
-            addLocation: { workspace.chooseLocation(iCloud: false) }
+            addLocation: { workspace.chooseLocation() }
         )
     }
 
@@ -480,77 +480,114 @@ struct NoteEditorView: NSViewRepresentable {
 
 // MARK: - Welcome
 
+/// The first run: what Leaf is, and the one question it asks, where your notes live. Done once that is a location.
 struct WelcomeView: View {
     let workspace: Workspace
+    @State private var iCloudOn = NotesPlace.isICloudDriveOn
+    @State private var place: NotesPlace = NotesPlace.isICloudDriveOn ? .iCloudDrive : .thisMac
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 112, height: 112)
-                .padding(.bottom, 18)
-            Text("Your notes live in your folders")
-                .font(.system(size: 32, weight: .bold))
-                .padding(.bottom, 10)
-            Text("Leaf opens the folders you already use. Notes are Markdown files next to your PDFs and photos, and everything else opens in Quick Look.")
-                .font(.system(size: 15))
+                .frame(width: 96, height: 96)
+                .padding(.bottom, 14)
+            Text("Welcome to Leaf")
+                .font(.system(size: 28, weight: .bold))
+                .padding(.bottom, 6)
+            Text("Calm, fast notes for your Mac, kept as plain Markdown files you own.")
+                .font(.system(size: 14))
                 .foregroundStyle(Color.theme(Theme.textSecondary))
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 520)
                 .padding(.bottom, 40)
-            HStack(alignment: .top, spacing: 28) {
-                point("folder", "Plain files", "Every note is a .md file. Move it in Finder, open it anywhere.")
-                point("magnifyingglass", "Find anything", "⌥⌘F finds names, words in notes and PDFs, and text in pictures.")
-                point("icloud", "On every device", "iCloud Drive keeps your Mac, iPhone and iPad in step.")
+            Text("Where should your notes live?")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 10)
+            VStack(spacing: 8) {
+                option(.iCloudDrive, "icloud", "iCloud Drive", recommended: iCloudOn, enabled: iCloudOn,
+                       iCloudOn ? "A Leaf folder in iCloud Drive. Your notes sync to your other Macs."
+                                : "iCloud Drive is off on this Mac. To use it, turn it on in System Settings, under your name, then iCloud.")
+                option(.thisMac, "laptopcomputer", "On This Mac", "A Leaf folder in Documents, on this Mac only.")
+                option(.chosenFolder, "folder", "Choose a Folder…", "A folder of Markdown you already have, such as an Obsidian vault.")
             }
-            .frame(maxWidth: 820)
-            .padding(.bottom, 48)
-            Button {
-                workspace.chooseLocation(iCloud: true)
-            } label: {
-                Label("Open iCloud Drive", systemImage: "icloud")
-                    .font(.system(size: 14, weight: .semibold))
-                    .padding(.horizontal, 10)
+            // The arrow keys move the choice, as in a group of radio buttons; Return continues.
+            .focusable()
+            .focusEffectDisabled()
+            .onKeyPress(.upArrow) { move(-1) }
+            .onKeyPress(.downArrow) { move(1) }
+            HStack {
+                Text("You can change this later in Settings.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.theme(Theme.textTertiary))
+                Spacer()
+                Button(place == .chosenFolder ? "Choose…" : "Continue") { workspace.keepNotes(in: place) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.extraLarge)
-            .keyboardShortcut(.defaultAction)
-            Button("Choose another folder…") { workspace.chooseLocation(iCloud: false) }
-                .buttonStyle(.plain)
-                .font(.system(size: 13))
-                .foregroundStyle(Color.theme(Theme.textSecondary))
-                .padding(.top, 14)
-            Button("Try Sample Notes…") { workspace.chooseSampleNotesFolder() }
-                .buttonStyle(.plain)
-                .font(.system(size: 13))
-                .foregroundStyle(Color.theme(Theme.textSecondary))
-                .padding(.top, 8)
-            Spacer()
-            Text("You can open more folders later with Open Folder at the end of the sidebar. Leaf only sees the folders you choose.")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.theme(Theme.textTertiary))
-                .padding(.bottom, 22)
+            .padding(.top, 22)
         }
+        .frame(width: 500)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.theme(Theme.panel).ignoresSafeArea())
         .toolbar(removing: .title)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        // Turned on in System Settings meanwhile: iCloud Drive is there to choose when you come back.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            let on = NotesPlace.isICloudDriveOn
+            if on != iCloudOn, place != .chosenFolder { place = on ? .iCloudDrive : .thisMac }
+            iCloudOn = on
+        }
     }
 
-    /// A line of what Notebook does, as on the system's own welcome screens.
-    private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 22))
-                .foregroundStyle(.tint)
-                .frame(width: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    private func move(_ step: Int) -> KeyPress.Result {
+        let places = NotesPlace.allCases.filter { $0 != .iCloudDrive || iCloudOn }
+        guard let index = places.firstIndex(of: place) else { return .ignored }
+        place = places[min(max(index + step, 0), places.count - 1)]
+        return .handled
+    }
+
+    /// One of the places, chosen by clicking it, as the choices in Setup Assistant are.
+    private func option(_ option: NotesPlace, _ symbol: String, _ title: String, recommended: Bool = false, enabled: Bool = true,
+                        _ text: String) -> some View {
+        let chosen = place == option
+        return Button { place = option } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20))
+                    .foregroundStyle(chosen ? Color.accentColor : Color.theme(Theme.textSecondary))
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(title).font(.system(size: 13, weight: .semibold))
+                        if recommended {
+                            Text("Recommended")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    Text(text)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.theme(Theme.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(chosen ? Color.accentColor : Color.theme(Theme.faint))
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 10).fill(chosen ? Color.accentColor.opacity(0.1) : Color.theme(Theme.card)))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? Color.accentColor : Color.theme(Theme.cardBorder), lineWidth: chosen ? 1.5 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.plain)
+        .focusable(false)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.75)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 #endif

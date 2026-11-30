@@ -570,7 +570,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
             return cell
         }
         if (item as? SidebarEntry)?.isOpenFolder == true {
-            cell.configureOpenFolder { [weak self] in self?.workspace.chooseLocation(iCloud: false) }
+            cell.configureOpenFolder { [weak self] in self?.workspace.chooseLocation() }
             cell.setButtons(more: nil, add: nil)
             return cell
         }
@@ -822,14 +822,14 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
                 }
             }
             menu.addItem(.separator())
-            add(menu, "Open Folder…", "plus.rectangle.on.folder") { [weak self] in self?.workspace.chooseLocation(iCloud: false) }
+            add(menu, "Open Folder…", "plus.rectangle.on.folder") { [weak self] in self?.workspace.chooseLocation() }
             add(menu, "Remove from Sidebar", "minus.circle") { [weak self] in self?.workspace.removeLocation(locationID) }
             return
         }
         guard let url = url(at: row) else {
             // The empty part of the sidebar.
             add(menu, "New Note", "square.and.pencil") { [weak self] in self?.workspace.newNote() }
-            add(menu, "Open Folder…", "plus.rectangle.on.folder") { [weak self] in self?.workspace.chooseLocation(iCloud: false) }
+            add(menu, "Open Folder…", "plus.rectangle.on.folder") { [weak self] in self?.workspace.chooseLocation() }
             return
         }
         let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
@@ -1002,7 +1002,7 @@ final class SidebarOutlineView: NSOutlineView {
             switch entry.kind {
             case .search: return controller?.workspace.openFiles() ?? ()
             case .todos: return controller?.workspace.showTodos() ?? ()
-            case .openFolder: return controller?.workspace.chooseLocation(iCloud: false) ?? ()
+            case .openFolder: return controller?.workspace.chooseLocation() ?? ()
             case .header: break
             }
         }

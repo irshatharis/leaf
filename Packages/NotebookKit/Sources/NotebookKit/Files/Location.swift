@@ -277,16 +277,15 @@ enum LocationStore {
     }
 
     #if os(macOS)
-    /// Asks for a folder, starting in iCloud Drive or wherever `directory` says.
-    static func choose(startingIn directory: URL? = nil, message: String? = nil, prompt: String = "Open") -> URL? {
+    /// Asks for a folder, starting in the home folder.
+    static func choose() -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
-        panel.prompt = prompt
-        panel.message = message ?? "Choose a folder with your notes. Leaf shows everything in it."
-        panel.directoryURL = directory ?? URL(fileURLWithPath: Location.iCloudDrivePath, isDirectory: true)
+        panel.message = "Choose a folder with your notes. Leaf shows everything in it."
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
         return panel.runModal() == .OK ? panel.url : nil
     }
     #endif

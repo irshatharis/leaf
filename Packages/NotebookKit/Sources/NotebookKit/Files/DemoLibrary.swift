@@ -11,7 +11,7 @@ import PencilKit
 import UniformTypeIdentifiers
 
 /// Sample notes and files for trying Notebook and for its screenshots and tests, written to a folder of your choice so
-/// your own files are never touched: Try Sample Notes on the first screen (App Review starts there too), or in Debug
+/// your own files are never touched: Try Sample Notes on the first screen on iPhone and iPad, or in Debug
 /// builds `-NotebookLibrary <folder> -NotebookDemo YES`, which also hides a folder and sets a reminder to show them.
 enum DemoLibrary {
     /// Hidden from the sidebar at first, to show hiding with: the header's eye button brings them back.

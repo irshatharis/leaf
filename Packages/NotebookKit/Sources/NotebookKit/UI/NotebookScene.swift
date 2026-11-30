@@ -78,7 +78,7 @@ public struct NotebookScene: Scene {
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(workspace.noteInMainWindow == nil)
                 // Shows another folder in the sidebar, next to Open… as in other apps that open folders.
-                Button { workspace.chooseLocation(iCloud: false) } label: { Label("Open Folder…", systemImage: "plus.rectangle.on.folder") }
+                Button { workspace.chooseLocation() } label: { Label("Open Folder…", systemImage: "plus.rectangle.on.folder") }
                 Menu {
                     ForEach(workspace.recentURLs.prefix(10), id: \.self) { url in
                         let kind = FileKind(url: url, isDirectory: false)
@@ -375,7 +375,7 @@ struct GeneralSettings: View {
                         Button("Remove") { workspace.removeLocation(location.id) }
                     }
                 }
-                Button("Open Folder…") { workspace.chooseLocation(iCloud: false) }
+                Button("Open Folder…") { workspace.chooseLocation() }
             }
             Section("Notes") {
                 let folder = workspace.defaultFolder

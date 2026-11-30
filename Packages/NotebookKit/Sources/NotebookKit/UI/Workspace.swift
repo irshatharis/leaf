@@ -740,19 +740,23 @@ public final class Workspace: NSObject {
     }
 
     #if os(macOS)
-    /// Asks for iCloud Drive (or another folder) and adds it.
-    public func chooseLocation(iCloud: Bool) {
-        let start = iCloud ? URL(fileURLWithPath: Location.iCloudDrivePath, isDirectory: true) : FileManager.default.homeDirectoryForCurrentUser
-        guard let url = LocationStore.choose(startingIn: start, message: iCloud ? "Click Open to show iCloud Drive in Leaf." : nil) else { return }
+    /// Asks for a folder and adds it.
+    public func chooseLocation() {
+        guard let url = LocationStore.choose() else { return }
         addLocation(url)
     }
 
-    /// Asks where to put the sample notes, since the sandbox writes only where you chose, and makes them there.
-    func chooseSampleNotesFolder() {
-        guard let url = LocationStore.choose(startingIn: FileManager.default.homeDirectoryForCurrentUser,
-                                             message: "Choose where to put the sample notes. Leaf makes a folder Sample Notes there.",
-                                             prompt: "Make Sample Notes") else { return }
-        addSampleNotes(in: url)
+    /// Keeps your notes in `place`, from the welcome screen or Settings: its Leaf folder, made if need be, or a folder
+    /// you choose. The folder's welcome note opens, written first if the folder was empty.
+    func keepNotes(in place: NotesPlace) {
+        guard let folder = place.folder ?? (place == .chosenFolder ? LocationStore.choose() : nil) else { return }
+        do {
+            let welcome = try NotesPlace.prepare(folder)
+            addLocation(folder)
+            if let welcome { open(welcome) }
+        } catch {
+            reportInFront("Leaf can’t keep notes in “\(folder.lastPathComponent)”.", error.localizedDescription)
+        }
     }
     #endif
 
