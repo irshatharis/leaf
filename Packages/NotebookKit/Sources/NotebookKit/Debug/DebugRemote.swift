@@ -162,6 +162,13 @@ enum DebugRemote {
             log("resignfocus: first responder \(window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
         case "firstresponder":
             log("firstresponder \(window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+        case "state":
+            // state: what is open, what has the keyboard, and where the caret is, to check what opening a note leaves.
+            guard let workspace else { break }
+            let shown = workspace.showsTodos ? "To-dos" : workspace.currentURL?.lastPathComponent ?? "nothing"
+            let responder = window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none"
+            let caret = workspace.editor.textView.selectedRange()
+            log("state shown=\(shown) responder=\(responder) caret=\(caret.location),\(caret.length) key=\(window?.isKeyWindow == true)")
         case "makekey":
             // The window key and main, as a click on it makes it, while the app stays in the background.
             window?.makeKey()

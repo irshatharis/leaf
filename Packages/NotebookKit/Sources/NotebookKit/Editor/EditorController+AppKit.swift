@@ -138,8 +138,25 @@ extension EditorController: NSTextViewDelegate, NSTextFieldDelegate {
         scrollView.layer?.add(fade, forKey: "textArrived")
     }
 
-    func makeTextFirstResponder() { textView.window?.makeFirstResponder(textView) }
-    func makeTitleFirstResponder() { textView.window?.makeFirstResponder(textView.titleField) }
+    func makeTextFirstResponder() { focus(.text) }
+    func makeTitleFirstResponder() { focus(.title) }
+
+    private func focus(_ focus: Focus) {
+        pendingFocus = nil
+        guard let window = textView.window else {
+            pendingFocus = focus
+            return
+        }
+        window.makeFirstResponder(focus == .title ? textView.titleField : textView)
+        // The marks at the caret show in the frame that first shows the note, rather than unfolding after it.
+        if !isNoteDrawn { updateReveal() }
+    }
+
+    /// The text view is in a window again: the keyboard goes where it was asked to while it wasn't.
+    func focusWhenShown() {
+        guard let focus = pendingFocus, textView.window != nil else { return }
+        self.focus(focus)
+    }
 
     func putTitleCaretAtEnd() {
         guard let editor = textView.titleField.currentEditor() else { return }

@@ -20,14 +20,20 @@ extension Workspace {
     }
 
     /// Opens today's note, making it first when there is none. Made after the changes to files asked for before it, so
-    /// asking twice opens the one note.
+    /// asking twice opens the one note. A note there already, with no change to files under way, opens at once: as Leaf
+    /// starts, in the window's first frame. `unlessAnotherOpens`: as Leaf starts, a note made meanwhile isn't opened
+    /// over one you opened while it was being made.
     @discardableResult
-    func openTodaysNote(now: Date = Date()) -> Task<URL?, Never> {
+    func openTodaysNote(now: Date = Date(), unlessAnotherOpens: Bool = false) -> Task<URL?, Never> {
         guard let daily = dailyNotes else {
             beep()
             return Task { nil }
         }
         let planned = daily.url(for: now)
+        if changesUnderWay == 0, FileManager.default.fileExists(atPath: planned.path) {
+            open(planned)
+            return Task { planned }
+        }
         return changeFiles { [self] follow in
             let url = follow(planned)
             let made = await Task.detached(priority: .userInitiated) { Self.makeDailyNote(at: url, daily: daily, date: now) }.value
@@ -36,11 +42,12 @@ extension Workspace {
                 report("Today’s note couldn’t be made.", "Leaf can’t write in “\(folderName(url.deletingLastPathComponent()))”.")
                 return nil
             case .existing:
+                guard !unlessAnotherOpens || currentURL == nil else { return url }
                 openDailyNote(at: url)
             case .made(let text, let folder, let listing):
                 showChanges(in: [folder], adding: listing.map { [$0] } ?? [])
+                guard !unlessAnotherOpens || currentURL == nil else { return url }
                 open(url, at: .line(DailyNotes.caretLine(in: text)))
-                focusContent()
             }
             return url
         }
@@ -67,18 +74,11 @@ extension Workspace {
     }
 
     private func openDailyNote(at url: URL) {
-        if FileManager.default.fileExists(atPath: url.path) {
-            open(url)
-            focusContent()
-            return
-        }
+        if FileManager.default.fileExists(atPath: url.path) { return open(url) }
         // Only iCloud's stand-in: a coordinated read brings the note down, and it opens then.
         try? FileManager.default.startDownloadingUbiquitousItem(at: url)
         NSFileCoordinator().coordinate(with: [.readingIntent(with: url)], queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.open(url)
-                self?.focusContent()
-            }
+            MainActor.assumeIsolated { self?.open(url) }
         }
     }
 

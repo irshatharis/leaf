@@ -458,7 +458,6 @@ struct CommandPalette: View {
         case .result(let result):
             close()
             workspace.open(result)
-            workspace.focusContent()
         case .moveInto(let folder):
             guard case .move(let url) = mode else { return }
             close()
@@ -562,7 +561,7 @@ extension Workspace {
 
     /// The keyboard back to what is open: the note's text, after ⌘K or search.
     func focusContent() {
-        guard note?.isLoaded == true else { return }
+        guard note?.isLoaded == true, !showsTodos else { return }
         #if os(macOS)
         editor.makeTextFirstResponder()
         #endif

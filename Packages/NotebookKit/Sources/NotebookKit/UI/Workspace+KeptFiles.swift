@@ -78,10 +78,11 @@ extension Workspace {
     /// Finds the kept files again by their bookmarks, off the main thread, with access to each started: where one
     /// moved, Recent and the rest follow it. `last`, the file open when Notebook last quit, opens then,
     /// unless you opened another meanwhile.
-    func resolveKeptFiles(thenOpen last: URL?) {
+    @discardableResult
+    func resolveKeptFiles(thenOpen last: URL?) -> Task<Void, Never>? {
         let files = keptFiles
-        guard !files.isEmpty else { return }
-        Task {
+        guard !files.isEmpty else { return nil }
+        return Task {
             let resolved = await Task.detached(priority: .userInitiated) { KeptFileStore.resolve(files) }.value
             var moved: [(from: URL, to: URL)] = []
             for (old, new) in zip(files, resolved) {

@@ -60,6 +60,20 @@ final class OpeningTests: XCTestCase {
         XCTAssertEqual(workspace.currentURL, today, "open for the window's first frame, not after it showed No Note Open")
     }
 
+    /// Made off the main thread, today's note comes a moment after the window first draws.
+    func testTheWindowShowsNothingWhileTodaysNoteIsMadeAtLaunch() async throws {
+        useLibraryForThisRun()
+        openTodayAtLaunch()
+        let workspace = Workspace()
+        workspace.start()
+        XCTAssertNil(workspace.currentURL)
+        XCTAssertTrue(workspace.isOpeningFirstNote, "nothing in the window rather than No Note Open")
+        await changesDone(workspace)
+        XCTAssertEqual(workspace.currentURL, today)
+        try await TestRun.wait { workspace.isOpeningFirstNote }
+        XCTAssertFalse(workspace.isOpeningFirstNote)
+    }
+
     func testTheNoteOfLastTimeOutsideTheLocationsIsOpenWhenStartingReturns() async throws {
         // A location of your own, as one chosen in the app is: the note of last time is opened again only for those.
         LocationStore.save([Location(id: UUID(), name: "Library", path: library.path, bookmark: nil)])
@@ -74,17 +88,19 @@ final class OpeningTests: XCTestCase {
     }
 
     /// `leaf README.md` starting Leaf, with today's note to make: SwiftUI opens the window while it handles the Open
-    /// Documents event that started the app, and gives Leaf the file after. Today's note, made meanwhile, doesn't take
-    /// its place.
-    func testANoteLeafIsStartedToOpenIsNotReplacedByTodays() async throws {
+    /// Documents event that started the app, and the note is open for its first frame. AppKit hands the file over after
+    /// that, which opens nothing again, and today's note, made meanwhile, doesn't take its place.
+    func testANoteLeafIsStartedToOpenIsOpenWhenStartingReturns() async throws {
         useLibraryForThisRun()
         openTodayAtLaunch()
         let workspace = Workspace()
         try handlingOpenDocuments([readme]) {
             workspace.start()
-            workspace.openFromOutside([self.readme])
+            XCTAssertEqual(workspace.currentURL, self.readme, "open for the window's first frame")
         }
-        XCTAssertEqual(workspace.currentURL, readme)
+        let history = workspace.history
+        workspace.openHandedOverAtLaunch([readme])
+        XCTAssertEqual(workspace.history, history, "not opened twice")
         await changesDone(workspace)
         XCTAssertEqual(workspace.currentURL, readme, "still the note Leaf was started to open")
     }

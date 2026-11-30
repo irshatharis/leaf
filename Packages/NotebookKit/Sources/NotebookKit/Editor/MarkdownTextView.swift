@@ -208,6 +208,7 @@ final class MarkdownTextView: NSTextView {
             // Drops reach the text view only once it has registered for them, which takes a window and which it does
             // by itself only when it is made editable again: a note that opens at once was never ready for them.
             updateDragTypeRegistration()
+            controller?.focusWhenShown()
         }
     }
 
@@ -232,6 +233,7 @@ final class MarkdownTextView: NSTextView {
             if let rects { drawnRects += (0..<count).map { rects[$0] } }
         }
         super.draw(dirtyRect)
+        controller?.isNoteDrawn = true
         controller?.drawTableRowHandle(in: dirtyRect)
         guard Self.drawsCaretAlways, selectedRange().length == 0, window?.firstResponder === self,
               let window, var rect = Optional(firstRect(forCharacterRange: selectedRange(), actualRange: nil)) else { return }

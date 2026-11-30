@@ -437,7 +437,7 @@ struct DetailColumn: View {
                     default: QuickLookView(url: url).id(url)
                     }
                 }
-            } else {
+            } else if !workspace.isOpeningFirstNote {
                 EmptyState()
             }
         }

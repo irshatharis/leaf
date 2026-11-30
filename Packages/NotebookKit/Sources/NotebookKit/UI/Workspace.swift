@@ -148,6 +148,12 @@ public final class Workspace: NSObject {
     /// Plain bookmarks to each location's folders, made when it was last looked at, for Quick Look (QuickLookAccess).
     @ObservationIgnored private var quickLookFolders: [UUID: [String: Data]] = [:]
     @ObservationIgnored private(set) var isStarted = false
+    /// The note opened as Leaf starts is still on its way (`showNothingUntil`).
+    private(set) var isOpeningFirstNote = false
+    #if os(macOS)
+    /// The files Leaf was started to open, opened as it started (`start`).
+    @ObservationIgnored private(set) var launchFiles: [URL] = []
+    #endif
     /// Brings the main window up (set by the window, which SwiftUI opens).
     @ObservationIgnored var showWindow: (() -> Void)?
     /// The PDF drawn on, while the pencil above it is on.
@@ -161,14 +167,8 @@ public final class Workspace: NSObject {
     /// The main window is open: it can be closed while Notebook keeps running. Open until it says it closed: at launch
     /// it is on its way, and tests have a window of their own.
     var isMainWindowOpen = true
-    /// Commands for the main window given while it was closed (⌘N, ⌘K), or while the app starts: they run once it is
-    /// there again.
+    /// Commands for the main window given while it was closed (⌘N, ⌘K): they run once it is there again.
     @ObservationIgnored private var waitingForWindow: [() -> Void] = []
-    /// As the app finishes launching, SwiftUI takes the main window's views down and puts them back up, and a note
-    /// opened in between (from the leaf command, as Leaf starts) was left out of them: "No Note Open", with the note
-    /// selected in the sidebar. What comes for the window waits until it is up for good.
-    @ObservationIgnored var launch = LaunchPhase.settled
-    enum LaunchPhase { case starting, finished, settled }
     /// Another window, such as Settings, is the one you are working in: the File and Edit menus have no note there.
     var isOtherWindowInFront = false
     @ObservationIgnored weak var sidebar: SidebarController?
@@ -277,7 +277,7 @@ public final class Workspace: NSObject {
     private var moveFoldersVersion = 0
     /// The last change to files asked for, which the next one waits for (`changeFiles`), and how many are under way.
     @ObservationIgnored private var lastChange: Task<Void, Never>?
-    @ObservationIgnored private var changesUnderWay = 0
+    @ObservationIgnored private(set) var changesUnderWay = 0
     /// Files renamed or moved while changes were under way, for those asked for meanwhile to find them.
     @ObservationIgnored private var relocations: [(from: URL, to: URL)] = []
     /// Files renamed or moved a moment ago, which the index may not have read again yet: links are worked out with
@@ -434,15 +434,30 @@ public final class Workspace: NSObject {
         tellAboutUnsavedNotes()
         let last = temporaryLocations ? nil : UserDefaults.standard.string(forKey: "lastOpened").map(Self.rerooted)
         locationsChanged(resolving: true, reading: last.map { [$0] } ?? [])
-        if dailyNotes?.opensOnStartup == true {
+        #if os(macOS)
+        // Started to open files (the leaf command, the Finder): they open in the window's first frame. A note among them
+        // shows, not the note of last time or today's.
+        launchFiles = NotebookAppDelegate.launchFiles.map(\.standardizedFileURL)
+        let opening = takeFromOutside(launchFiles)
+        opening.forEach { open($0) }
+        if opening.contains(where: { FileKind(url: $0, isDirectory: false) == .note }) {
             resolveKeptFiles(thenOpen: nil)
-            openTodaysNote()
             return
         }
-        // A kept file opens once its bookmark has given access to it again (`resolveKeptFiles`).
+        #endif
+        if dailyNotes?.opensOnStartup == true {
+            resolveKeptFiles(thenOpen: nil)
+            let today = openTodaysNote(unlessAnotherOpens: true)
+            showNothingUntil(Task { _ = await today.value })
+            return
+        }
+        // A kept file opens once its bookmark has given access to it again (`resolveKeptFiles`), at once if it can be
+        // read already.
         let keptLast = last.map { URL(fileURLWithPath: $0) }.flatMap { isKept($0) ? $0 : nil }
-        resolveKeptFiles(thenOpen: keptLast)
+        if let keptLast, FileManager.default.isReadableFile(atPath: keptLast.path) { open(keptLast) }
+        let resolving = resolveKeptFiles(thenOpen: keptLast)
         if keptLast != nil {
+            showNothingUntil(resolving)
             return
         } else if let last, FileManager.default.fileExists(atPath: last) {
             open(URL(fileURLWithPath: last))
@@ -456,6 +471,17 @@ public final class Workspace: NSObject {
                 if moved != last, FileManager.default.fileExists(atPath: moved) { open(URL(fileURLWithPath: moved)) }
             }
             #endif
+        }
+    }
+
+    /// The note Leaf opens as it starts is on its way: the window shows nothing in its place until it is there, or
+    /// there is none after all, rather than No Note Open.
+    private func showNothingUntil(_ opening: Task<Void, Never>?) {
+        guard let opening, currentURL == nil else { return }
+        isOpeningFirstNote = true
+        Task {
+            await opening.value
+            isOpeningFirstNote = false
         }
     }
 
@@ -954,7 +980,9 @@ public final class Workspace: NSObject {
         return pdfFind.find
     }
 
-    public func open(_ url: URL, recordHistory: Bool = true, focusTitle: Bool = false) {
+    /// Opens a file. A note takes the keyboard on the Mac, so you can type in it at once, unless `focus` is false: the
+    /// sidebar keeps it, for the arrow keys to go on to the next file.
+    public func open(_ url: URL, recordHistory: Bool = true, focusTitle: Bool = false, focus: Bool = true) {
         let target = url.standardizedFileURL
         // Words found by search show in the PDF opened for them, not when you come back to it later.
         if let pdfFind, !FileNode.samePath(pdfFind.url, target) { self.pdfFind = nil }
@@ -969,7 +997,7 @@ public final class Workspace: NSObject {
             return
         }
         if target == currentURL {
-            if focusTitle { editor.focusTitle() }
+            if focusTitle { editor.focusTitle() } else if focus { focusContent() }
             return
         }
         let wrote = wroteInOpenFile
@@ -1041,6 +1069,9 @@ public final class Workspace: NSObject {
         }
         // Only the selection moves in the sidebar: nothing above it changes, so nothing jumps.
         reveal(target, select: true)
+        #if os(macOS)
+        if focus, !focusTitle, note != nil { editor.makeTextFirstResponder() }
+        #endif
         // Not for a new note, which you start typing in at once.
         if wrote, !focusTitle { leftWhatYouWrote() }
     }
@@ -2320,10 +2351,12 @@ public final class Workspace: NSObject {
         thrownAway(url)
         #if os(macOS)
         if wasCurrent, currentURL == nil {
+            // Trashed from the sidebar, the keyboard stays there for the next file.
+            let focus = sidebar.map { $0.outline.window?.firstResponder !== $0.outline } ?? true
             if let next, !FileNode.isSameOrInside(next, url), FileManager.default.fileExists(atPath: next.path) {
-                open(next)
+                open(next, focus: focus)
             } else if let previous = history.last(where: { !FileNode.samePath($0, url) && FileManager.default.fileExists(atPath: $0.path) }) {
-                open(previous, recordHistory: false)
+                open(previous, recordHistory: false, focus: focus)
             }
         }
         #endif
@@ -2486,34 +2519,19 @@ public final class Workspace: NSObject {
     /// Runs a command of the main window in it: brought to the front, or opened again first when it was closed, so what
     /// the command shows (a new note, search) is there, and its Undo is the window's.
     func inMainWindow(_ action: @escaping () -> Void) {
-        if isMainWindowOpen, launch == .settled {
+        if isMainWindowOpen {
             // The sidebar is in the main window whatever it shows.
             if sidebar?.outline.window?.isKeyWindow != true { showWindow?() }
             workingInMainWindow()
             return action()
         }
         waitingForWindow.append(action)
-        if launch == .settled { showWindow?() }
-    }
-
-    /// The app finished launching: its window settles once it is up again, or in a moment if it already is.
-    func finishedLaunching() {
-        guard launch == .starting else { return }
-        launch = .finished
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.launchSettled() }
-    }
-
-    private func launchSettled() {
-        guard launch != .settled else { return }
-        launch = .settled
-        if isMainWindowOpen { mainWindowOpened() }
+        showWindow?()
     }
 
     /// The main window opened (again): the commands given while it was closed run, once its views are in it.
     func mainWindowOpened() {
         isMainWindowOpen = true
-        if launch == .finished { return launchSettled() }
-        guard launch == .settled else { return }
         DispatchQueue.main.async { [self] in
             moveUndoToMainWindow()
             let waiting = waitingForWindow

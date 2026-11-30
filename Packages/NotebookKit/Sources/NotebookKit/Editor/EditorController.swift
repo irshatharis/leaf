@@ -215,6 +215,13 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
     /// even when the note ends too soon to bring it to the top.
     var jump: (heading: Int?, y: CGFloat)?
     var isJumping = false
+    enum Focus { case title, text }
+    /// Where the keyboard was asked to go while the text view was in no window, such as a note opened from To-dos
+    /// before the window has put its text back: it goes there once the view is in one (`focusWhenShown`).
+    var pendingFocus: Focus?
+    /// The note has been drawn since it was loaded. Until then the marks at the caret show at once: there is nothing on
+    /// screen yet for them to unfold in, as when a note opens with the caret in a heading.
+    var isNoteDrawn = true
     #if os(iOS)
     /// The selection before the last change, which tells where the caret came from.
     var previousSelection = NSRange(location: 0, length: 0)
@@ -223,8 +230,6 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
     var isWaitingForTracking = false
     /// A place restored while the note moves to another screen, kept for when it gets there.
     var pendingPlace: Place?
-    enum Focus { case title, text }
-    var pendingFocus: Focus?
     var requestedFocus: (Focus, Date)?
     var isMoving = false
     /// The editor's own record of changes, for undo (`EditorUndo+UIKit`).
@@ -353,6 +358,8 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
         requestedFocus = nil
         if textView.isFirstResponder || textView.titleField.isFirstResponder { textView.endEditing(true) }
         #else
+        pendingFocus = nil
+        isNoteDrawn = false
         forgetTextUndo()
         // A name being typed was taken as the other note was left: this note's title isn't being typed.
         if isEditingTitle { makeTextFirstResponder() }
@@ -927,7 +934,7 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
     /// The marks that come and go between two sets of revealed ranges, and those an edit showed or hid, as runs to fold
     /// in and out.
     private func foldingMarks(from old: [NSRange], to new: [NSRange], edited: (scope: NSRange, hiddenBefore: IndexSet)?) -> (appearing: [NSRange], disappearing: [NSRange]) {
-        guard revealAnimator.isEnabled else { return ([], []) }
+        guard revealAnimator.isEnabled, isNoteDrawn else { return ([], []) }
         var candidates = IndexSet()
         for range in old + new + [edited?.scope].compactMap({ $0 }) where range.length > 0 {
             candidates.insert(integersIn: range.location..<min(range.upperBound, storage.length))

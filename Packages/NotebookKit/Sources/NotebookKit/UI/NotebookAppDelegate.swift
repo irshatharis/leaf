@@ -9,13 +9,36 @@ public final class NotebookAppDelegate: NSObject, NSApplicationDelegate {
     public func applicationWillFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             ReminderNotifications.activate()
-            Workspace.shared.launch = .starting
             Workspace.shared.followMainWindow()
         }
     }
 
+    /// Files from the Finder or the leaf command come to `openDocuments` from now on. SwiftUI's own handling of them
+    /// takes the main window down and puts it up again, which flashes the window each time. The files Leaf is started
+    /// with still go through it, as that is what opens the window (`launchFiles`).
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { Workspace.shared.finishedLaunching() }
+        NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(openDocuments(_:withReplyEvent:)),
+                                                     forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments))
+    }
+
+    @objc private func openDocuments(_ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor) {
+        let urls = Self.files(in: event)
+        MainActor.assumeIsolated { Workspace.shared.openFromOutside(urls) }
+    }
+
+    /// The files an Open Documents event names.
+    static func files(in event: NSAppleEventDescriptor) -> [URL] {
+        guard let list = event.paramDescriptor(forKeyword: keyDirectObject) else { return [] }
+        return (0..<list.numberOfItems).compactMap { index in
+            list.atIndex(index + 1)?.coerce(toDescriptorType: DescType(typeFileURL)).flatMap { URL(dataRepresentation: $0.data, relativeTo: nil) }
+        }
+    }
+
+    /// The files Leaf was started to open: SwiftUI opens the window while it handles the Open Documents event that
+    /// started the app, so that event is the one being handled as the window first appears.
+    @MainActor static var launchFiles: [URL] {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == AEEventID(kAEOpenDocuments) else { return [] }
+        return files(in: event)
     }
 
     /// Quitting waits for notes still being written, off the main thread, which keeps going meanwhile. So it does for
@@ -54,8 +77,11 @@ public final class NotebookAppDelegate: NSObject, NSApplicationDelegate {
     /// and SwiftUI would otherwise quit an app whose one window is closed.
     public func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    /// The files Leaf was started with, handed over after the window opened. The window took them as it first appeared
+    /// (`Workspace.start`): here SwiftUI redraws the window in the middle of opening a note, which could leave it without
+    /// the note.
     public func application(_ application: NSApplication, open urls: [URL]) {
-        MainActor.assumeIsolated { Workspace.shared.openFromOutside(urls) }
+        MainActor.assumeIsolated { Workspace.shared.openHandedOverAtLaunch(urls) }
     }
 }
 
@@ -78,6 +104,20 @@ extension Workspace {
     /// waits for the locations to be looked up: which folders there are is known at once, also as the app starts.
     public func openFromOutside(_ urls: [URL]) {
         start()
+        let opening = takeFromOutside(urls)
+        guard !opening.isEmpty else { return }
+        // Each goes into Back and the recent files; the last one shows.
+        inMainWindow { [weak self] in opening.forEach { self?.open($0) } }
+        NSApp?.activate()
+    }
+
+    /// The files Leaf was started with, as AppKit hands them over: those it opened as it started stay as they are.
+    func openHandedOverAtLaunch(_ urls: [URL]) {
+        openFromOutside(urls.filter { !launchFiles.contains($0.standardizedFileURL) })
+    }
+
+    /// What of `urls` Leaf opens: the folders, in the sidebar, and the notes, kept on their own.
+    func takeFromOutside(_ urls: [URL]) -> [URL] {
         var opening: [URL] = []
         for url in urls.map(\.standardizedFileURL) {
             if FileNode.isFolder(url) {
@@ -89,10 +129,7 @@ extension Workspace {
                 opening.append(url)
             }
         }
-        guard !opening.isEmpty else { return }
-        // Each goes into Back and the recent files; the last one shows.
-        inMainWindow { [weak self] in opening.forEach { self?.open($0) } }
-        NSApp?.activate()
+        return opening
     }
 
     /// File › Open: any Markdown or AsciiDoc file, anywhere, or a folder such as iCloud Drive to show in the sidebar.

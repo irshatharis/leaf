@@ -648,7 +648,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         DispatchQueue.main.async { [weak self] in
             guard let self, self.pendingOpen == url else { return }
             self.pendingOpen = nil
-            self.workspace.open(url)
+            self.workspace.open(url, focus: false)
         }
     }
 
