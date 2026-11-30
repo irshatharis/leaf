@@ -71,6 +71,12 @@ public struct NotebookScene: Scene {
                     .disabled(workspace.locations.isEmpty)
                 Button { workspace.chooseFiles() } label: { Label("Open…", systemImage: "arrow.up.forward.square") }
                     .keyboardShortcut("o", modifiers: .command)
+                // The main window's note, as Notes' Open Note in Separate Window.
+                Button { if let url = workspace.noteInMainWindow { workspace.noteWindows.open(url) } } label: {
+                    Label("Open Note in New Window", systemImage: "macwindow.badge.plus")
+                }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+                .disabled(workspace.noteInMainWindow == nil)
                 // Shows another folder in the sidebar, next to Open… as in other apps that open folders.
                 Button { workspace.chooseLocation(iCloud: false) } label: { Label("Open Folder…", systemImage: "plus.rectangle.on.folder") }
                 Menu {

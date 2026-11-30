@@ -51,7 +51,7 @@ extension Workspace {
 
     /// The pills of to-dos in the editor: a time that passed turns red, Tomorrow becomes Today.
     func refreshTodoPills() {
-        editor.refreshTodoPills()
+        for editor in openEditors.map(\.editor) { editor.refreshTodoPills() }
     }
 
     /// To-dos shows next to the sidebar: its row is selected there.
@@ -360,8 +360,7 @@ extension Workspace {
 
     /// The editor, when it shows this note with its text in.
     func editorShowing(_ url: URL) -> EditorController? {
-        guard let note, note.isLoaded, FileNode.samePath(note.url, url.standardizedFileURL) else { return nil }
-        return editor
+        openEditors.first { $0.note.isLoaded && FileNode.samePath($0.note.url, url.standardizedFileURL) }?.editor
     }
 
     typealias TodoEdit = @Sendable (NSString, MarkdownLine) -> (range: NSRange, replacement: String)?
@@ -587,7 +586,7 @@ extension Workspace {
 
     /// Writes the note an editor shows, now.
     func saveNote(showing url: URL) {
-        guard let note, note.isLoaded, FileNode.samePath(note.url, url) else { return }
+        guard let (note, editor) = openEditors.first(where: { $0.note.isLoaded && FileNode.samePath($0.note.url, url) }) else { return }
         note.update(text: editor.text)
         note.saveNow()
     }

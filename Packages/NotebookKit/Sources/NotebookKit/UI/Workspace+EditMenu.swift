@@ -1,22 +1,30 @@
 #if os(macOS)
 import AppKit
 
-/// What the File and Edit menus do with the note in the main window, as Notes' menus do: find in it, check its spelling, attach files to it, duplicate, rename or trash it.
+/// What the File and Edit menus do with the note in the window you are working in, the main window or a note's own,
+/// as Notes' menus do: find in it, check its spelling, attach files to it, duplicate, rename or trash it.
 extension Workspace {
-    /// The file of the main window: none with Settings in front, or the main window closed.
+    /// The file of the window you are working in: none with Settings in front, or the main window closed.
     var fileInFront: URL? {
-        isMainWindowInFront && !showsTodos ? currentURL : nil
+        if let frontNoteWindow { return frontNoteWindow.note.url }
+        return isMainWindowInFront && !showsTodos ? currentURL : nil
+    }
+
+    /// The note in the main window while you are working in it, which can open in a window of its own.
+    var noteInMainWindow: URL? {
+        isMainWindowInFront && !showsTodos && note != nil ? currentURL : nil
     }
 
     /// A note to type in is in the window you are working in: what Format, Find and Attach File need.
     var hasNoteInFront: Bool {
-        isMainWindowInFront && note?.isLoaded == true
+        if let frontNoteWindow { return frontNoteWindow.note.isLoaded }
+        return isMainWindowInFront && note?.isLoaded == true
     }
 
     /// A note in front that Format, Attach File and Drawing can write into: not a plain text one, which has no Markdown
     /// to write them in.
     var hasMarkupNoteInFront: Bool {
-        hasNoteInFront && NoteSyntax(url: note?.url) != .plain
+        hasNoteInFront && NoteSyntax(url: frontNoteWindow?.note.url ?? note?.url) != .plain
     }
 
     /// Edit › Find, in the note's find bar, as in TextEdit: wherever the keyboard is, it finds in the note in front.

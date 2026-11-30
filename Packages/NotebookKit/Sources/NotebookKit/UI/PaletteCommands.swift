@@ -54,6 +54,14 @@ extension Workspace {
                     editor.focusTitle()
                 })
             }
+            #if os(macOS)
+            if isNote {
+                list.append(PaletteCommand(id: "new-window", title: "Open in New Window", symbol: "macwindow.badge.plus", section: section, keys: ["⌥", "⌘", "N"],
+                                           keywords: ["separate", "window"]) { [self] in
+                    noteWindows.open(url)
+                })
+            }
+            #endif
             list.append(PaletteCommand(id: "move", title: "Move To…", symbol: "folder", section: section, keywords: ["folder"]) { [self] in
                 palette = .move(url)
             })

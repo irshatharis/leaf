@@ -850,6 +850,7 @@ final class SidebarController: NSObject, NSOutlineViewDataSource, NSOutlineViewD
         }
         let anchor = outline.view(atColumn: 0, row: row, makeIfNecessary: false)
         if FileKind(url: url, isDirectory: isFolder) == .note {
+            add(menu, "Open in New Window", "macwindow.badge.plus") { [weak self] in self?.workspace.noteWindows.open(url) }
             add(menu, "Remind Me…", "bell") { [weak self] in self?.workspace.askForReminder(url, from: anchor) }
         }
         if !isLinked {

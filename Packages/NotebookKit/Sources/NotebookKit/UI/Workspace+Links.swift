@@ -182,10 +182,14 @@ extension Workspace {
         }
     }
 
-    /// The note shown in the editor with its text in, saved yet or not.
+    /// The notes shown in an editor with their text in, saved yet or not: the main window's, and on the Mac the windows
+    /// of their own.
     func notesShown() -> [(url: URL, text: String)] {
-        guard let note, note.isLoaded else { return [] }
-        return [(note.url, editor.text)]
+        var shown: [(url: URL, text: String)] = []
+        for (note, editor) in openEditors where note.isLoaded && !shown.contains(where: { $0.url == note.url }) {
+            shown.append((note.url, editor.text))
+        }
+        return shown
     }
 
     /// Changes the links in the note an editor shows as an edit of its text, back to what they said when `undoing`,

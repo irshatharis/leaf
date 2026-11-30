@@ -21,6 +21,10 @@ extension Workspace {
 
     func versionTarget() -> VersionTarget? {
         #if os(macOS)
+        if let front = frontNoteWindow {
+            guard front.note.isLoaded else { return nil }
+            return VersionTarget(note: front.note, editor: front.editor, window: front.window) { [weak front] in front?.window?.isVisible == true }
+        }
         guard let note, note.isLoaded else { return nil }
         return VersionTarget(note: note, editor: editor, window: editor.textView.window) { [weak self, weak note] in
             note != nil && self?.note === note
@@ -31,10 +35,10 @@ extension Workspace {
         #endif
     }
 
-    /// The note Revert To acts on: on the Mac the main window's while you are working in it.
+    /// The note Revert To acts on: on the Mac the one in the window you are working in, the main window's or its own.
     var revertNote: NoteDocument? {
         #if os(macOS)
-        isMainWindowInFront ? note : nil
+        frontNoteWindow?.note ?? (isMainWindowInFront ? note : nil)
         #else
         note
         #endif

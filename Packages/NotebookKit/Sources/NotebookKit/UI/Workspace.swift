@@ -171,6 +171,10 @@ public final class Workspace: NSObject {
     @ObservationIgnored private var waitingForWindow: [() -> Void] = []
     /// Another window, such as Settings, is the one you are working in: the File and Edit menus have no note there.
     var isOtherWindowInFront = false
+    /// Notes open in windows of their own.
+    @ObservationIgnored private(set) lazy var noteWindows = NoteWindows(workspace: self)
+    /// The note's own window you are working in: the File and Edit menus act on its note.
+    var frontNoteWindow: NoteWindowController?
     @ObservationIgnored weak var sidebar: SidebarController?
     /// Remind Me… while it is open, so another one takes its place.
     @ObservationIgnored weak var reminderPopover: NSPopover?
@@ -340,7 +344,7 @@ public final class Workspace: NSObject {
 
     /// Search knows other notes now: links to them show as links.
     private func refreshLinks() {
-        editor.refreshLinks(changed: [])
+        for editor in openEditors.map(\.editor) { editor.refreshLinks(changed: []) }
     }
 
     // MARK: - Starting
@@ -1019,30 +1023,12 @@ public final class Workspace: NSObject {
         if FileKind(url: target, isDirectory: false) == .note {
             // A note still in iCloud shows its title at once and its text when it has come down; the window doesn't
             // wait for it.
-            let document = NoteDocument(url: target)
+            // The note open in a window of its own too, if it is: one note for both.
+            let document = NoteDocument.open(target)
             // Opened with its title to type: a new note, which goes away again if it is left empty.
             document.isNew = focusTitle
             let place = recordHistory ? nil : places[target]
-            document.onExternalChange = { [weak self] text in self?.editor.reload(text: text) }
-            // Only while it is open: put in the Trash, a closed note can still hear that it went there.
-            document.onMove = { [weak self, weak document] url in
-                guard let self, self.note === document else { return }
-                self.noteMoved(to: url)
-            }
-            document.onDelete = { [weak self, weak document] in
-                guard let self, self.note === document else { return }
-                self.currentNoteDeleted()
-            }
-            document.onSave = { [weak self, weak document] in
-                guard let self, let document else { return }
-                self.noteSaved(document.url)
-                // No location watches a file kept on its own: search reads it again here.
-                if self.isKept(document.url) { self.index.refreshFiles([document.url]) }
-            }
-            document.onLoad = { [weak self, weak document] _ in
-                guard let self, let document, self.note === document else { return }
-                self.show(document, focusTitle: focusTitle, place: place)
-            }
+            watch(document, focusTitle: focusTitle, place: place)
             note = document
             show(document, focusTitle: focusTitle, place: place)
         } else {
@@ -1076,6 +1062,49 @@ public final class Workspace: NSObject {
         if wrote, !focusTitle { leftWhatYouWrote() }
     }
 
+    /// Follows what happens to an open note's file, for the main window and the windows of its own that show it.
+    /// `focusTitle` and `place`: how the main window shows it, once its text is in.
+    func watch(_ document: NoteDocument, focusTitle: Bool = false, place: EditorController.Place? = nil) {
+        document.onExternalChange = { [weak document] text in
+            for editor in document?.editors ?? [] { editor.reload(text: text) }
+        }
+        // Only while it is open: put in the Trash, a closed note can still hear that it went there.
+        document.onMove = { [weak self, weak document] url in
+            guard let self, let document else { return }
+            if note === document { noteMoved(to: url) }
+            #if os(macOS)
+            noteWindows.controllers(showing: document).forEach { $0.noteMoved() }
+            #endif
+        }
+        document.onDelete = { [weak self, weak document] in
+            guard let self, let document else { return }
+            if note === document { currentNoteDeleted() }
+            #if os(macOS)
+            noteWindows.controllers(showing: document).forEach { $0.close() }
+            #endif
+        }
+        document.onSave = { [weak self, weak document] in
+            guard let self, let document else { return }
+            self.noteSaved(document.url)
+            // No location watches a file kept on its own: search reads it again here.
+            if self.isKept(document.url) { self.index.refreshFiles([document.url]) }
+        }
+        document.onLoad = { [weak self, weak document] _ in
+            guard let self, let document else { return }
+            if note === document { show(document, focusTitle: focusTitle, place: place) }
+            #if os(macOS)
+            noteWindows.controllers(showing: document).forEach { $0.load() }
+            #endif
+        }
+    }
+
+    /// The main window's editor no longer shows `note`, which it leaves: the note stays open in a window of its own
+    /// that has it.
+    private func release(_ note: NoteDocument) {
+        note.hide(from: editor)
+        note.close()
+    }
+
     /// You wrote in the file that is open: typed in the note, or drew on the PDF.
     private var wroteInOpenFile: Bool {
         if note?.isChangedSinceOpening == true { return true }
@@ -1104,6 +1133,7 @@ public final class Workspace: NSObject {
         editor.load(text: document.isLoaded ? document.text : nil, folder: document.url.deletingLastPathComponent(),
                     title: focusTitle ? "" : document.url.deletingPathExtension().lastPathComponent, meta: meta(for: document), focusTitle: focusTitle,
                     syntax: NoteSyntax(url: document.url))
+        document.show(in: editor)
         updateReminderLine()
         if document.isLoaded, let place { restore(place) }
         if document.isLoaded, let pending = pendingPlace {
@@ -1338,7 +1368,7 @@ public final class Workspace: NSObject {
         // goes, empty.
         if editor.isEditingTitle, !goes { editor.commitTitle() }
         // Saved off the main thread; the note is kept until it is written.
-        note.close()
+        release(note)
         let folder = note.url.deletingLastPathComponent()
         let dropped = assetsInUse.subtracting(FileOperations.assetNames(in: note.text))
         if !dropped.isEmpty {
@@ -1365,7 +1395,7 @@ public final class Workspace: NSObject {
         #endif
         guard goes, note.isLoaded, note.conflict == nil, note.isEmpty else { return false }
         if reminder(for: note.url) != nil || isKept(note.url) { return false }
-        return !NoteDocument.documents(atOrInside: note.url).contains { $0 !== note && !$0.isClosed }
+        return !note.isOpenElsewhere && !NoteDocument.documents(atOrInside: note.url).contains { $0 !== note && !$0.isClosed }
     }
 
     /// A note left empty goes once what was typed is written: to the Trash, or on iPhone and iPad, where a place has no
@@ -1656,7 +1686,7 @@ public final class Workspace: NSObject {
     }
 
     private func currentNoteDeleted() {
-        note?.close()
+        if let note { release(note) }
         note = nil
         currentURL = nil
     }
@@ -2171,6 +2201,9 @@ public final class Workspace: NSObject {
             editor.folderMoved(to: note.url.deletingLastPathComponent())
             updateReminderLine()
         }
+        #if os(macOS)
+        for window in noteWindows.controllers where documents.contains(where: { $0 === window.note }) { window.noteMoved() }
+        #endif
         let node = loadedNode(old)
         let kind = listing?.kind ?? node?.kind ?? .other
         // A file that couldn't be read at its new place keeps the dates it had, and with them its place in a date order.
@@ -2369,7 +2402,7 @@ public final class Workspace: NSObject {
         #if os(iOS)
         keepSnapshot()
         #endif
-        note?.close()
+        if let note { release(note) }
         note = nil
         currentURL = nil
     }
@@ -2545,6 +2578,7 @@ public final class Workspace: NSObject {
     /// command does (a new note) is kept for Undo there, not in Settings it came from.
     private func workingInMainWindow() {
         if isOtherWindowInFront { isOtherWindowInFront = false }
+        if frontNoteWindow != nil { frontNoteWindow = nil }
         // Then as AppKit has it, in case the main window didn't come to the front after all.
         DispatchQueue.main.async { [weak self] in
             if let window = NSApp.mainWindow { self?.windowBecameMain(window) }
@@ -2555,15 +2589,17 @@ public final class Workspace: NSObject {
     var isMainWindowInFront: Bool { isMainWindowOpen && !isOtherWindowInFront }
 
     /// A note you can see, for Print and Export.
-    var hasVisibleNote: Bool { isMainWindowInFront && note != nil }
+    var hasVisibleNote: Bool { frontNoteWindow != nil || (isMainWindowInFront && note != nil) }
 
     /// The window SwiftUI shows this scene in, the one with the sidebar.
     func isMainWindow(_ window: NSWindow) -> Bool {
         window === sidebar?.outline.window || window.identifier?.rawValue.hasPrefix("main") == true
     }
 
-    /// The note in the main window, also with a sheet over it. None with Settings in front or this window closed.
+    /// The note in the window you are working in, also with a sheet over it: a note's own window, or the main window.
+    /// None with Settings in front, or the main window closed.
     func activeEditor() -> (editor: EditorController, title: String, window: NSWindow?)? {
+        if let front = frontNoteWindow { return (front.editor, front.title, front.window) }
         guard isMainWindowInFront, note != nil else { return nil }
         return (editor, currentTitle, editor.textView.window)
     }
@@ -2605,6 +2641,10 @@ public final class Workspace: NSObject {
         // Not as the app quits, which wouldn't wait for it: the next launch reads what changed.
         if !quitting { index.keepChanges() }
         defer {
+            #if os(macOS)
+            // After the main window's note: one open in both isn't left empty there as the app quits.
+            for window in noteWindows.controllers { window.save(quitting: quitting) }
+            #endif
             // Versions are written in the background; the app waits for them a moment at most as it quits.
             if quitting { NoteHistory.shared.waitUntilWritten(timeout: 1) }
         }
@@ -2786,15 +2826,32 @@ public struct Problem: Identifiable, Equatable {
 // MARK: - EditorControllerDelegate
 
 extension Workspace: EditorControllerDelegate {
+    /// The notes shown in an editor, each with its editor: the main window's, and on the Mac those in windows of their
+    /// own. A note open in both is in it twice.
+    var openEditors: [(note: NoteDocument, editor: EditorController)] {
+        var open = note.map { [($0, editor)] } ?? []
+        #if os(macOS)
+        open += noteWindows.controllers.map { ($0.note, $0.editor) }
+        #endif
+        return open
+    }
+
+    /// The note an editor shows: the main window's, or on the Mac a window of its own's. The editors of the main window
+    /// and these windows tell the workspace what happens in them.
+    func note(shownIn editor: EditorController) -> NoteDocument? {
+        openEditors.first { $0.editor === editor }?.note
+    }
+
     public func editorTextDidChange(_ editor: EditorController) {
         // The note takes the text from the editor when it needs it, not with every key.
-        note?.typed(in: editor)
+        note(shownIn: editor)?.typed(in: editor)
         #if os(iOS)
         if freshNote != nil, note?.isEmpty == false { freshNote = nil }
         #endif
     }
 
     public func editorOutlineDidChange(_ editor: EditorController) {
+        guard editor === self.editor else { return }
         outline = editor.outline
         stats = editor.stats
     }
@@ -2805,11 +2862,13 @@ extension Workspace: EditorControllerDelegate {
     }
 
     public func editorPositionDidChange(_ editor: EditorController) {
+        guard editor === self.editor else { return }
         if currentHeading != editor.currentHeading { currentHeading = editor.currentHeading }
         if isTitleScrolledAway != editor.isTitleScrolledAway { isTitleScrolledAway = editor.isTitleScrolledAway }
     }
 
     public func editorDrawingDidChange(_ editor: EditorController) {
+        guard editor === self.editor else { return }
         if isDrawing != editor.isDrawing { isDrawing = editor.isDrawing }
         if canUndoDrawing != editor.canUndoDrawing { canUndoDrawing = editor.canUndoDrawing }
         if canRedoDrawing != editor.canRedoDrawing { canRedoDrawing = editor.canRedoDrawing }
@@ -2830,18 +2889,31 @@ extension Workspace: EditorControllerDelegate {
         case .url(let string):
             if let url = URL(string: string), url.scheme != nil { openExternally(url) }
         case .file(let url):
-            if FileManager.default.fileExists(atPath: url.path) { open(url) } else { beep() }
+            if FileManager.default.fileExists(atPath: url.path) { followLink(to: url, from: editor) } else { beep() }
         case .note(let target):
-            if let url = resolveLink(target) {
-                open(url)
-            } else if let folder = currentURL?.deletingLastPathComponent() ?? folderForNewNote {
+            let from = note(shownIn: editor)?.url
+            if let url = resolveLink(target, from: from) {
+                followLink(to: url, from: editor)
+            } else if let folder = from?.deletingLastPathComponent() ?? folderForNewNote {
                 // A link to a note that doesn't exist yet makes it.
                 let name = target.components(separatedBy: "#").first ?? target
                 Task {
-                    if await newNote(in: folder, title: name).value != nil { editor.focusText() }
+                    #if os(macOS)
+                    // It opens in the main window, also from a window of its own.
+                    if editor !== self.editor { inMainWindow {} }
+                    #endif
+                    if await newNote(in: folder, title: name).value != nil { self.editor.focusText() }
                 }
             }
         }
+    }
+
+    /// A link followed in a note opens what it goes to in the main window, from a window of its own too.
+    private func followLink(to url: URL, from editor: EditorController) {
+        #if os(macOS)
+        if editor !== self.editor { return inMainWindow { [weak self] in self?.open(url) } }
+        #endif
+        open(url)
     }
 
     public func editor(_ editor: EditorController, quickLook url: URL) {
@@ -2865,7 +2937,7 @@ extension Workspace: EditorControllerDelegate {
     #endif
 
     public func editor(_ editor: EditorController, commitTitle title: String) {
-        guard let note else { return }
+        guard let note = note(shownIn: editor) else { return }
         let current = note.url.deletingPathExtension().lastPathComponent
         // A new note's title left empty keeps its placeholder, rather than "Untitled" to type over.
         if title.isEmpty, note.isNew { return }
@@ -2887,7 +2959,7 @@ extension Workspace: EditorControllerDelegate {
             let url = note.url
             Task {
                 let given = await FolderAccess.ask(for: folder, to: "rename this note")
-                if self.note === note {
+                if self.note(shownIn: editor) === note {
                     if given { self.editor(editor, commitTitle: title) } else { editor.setTitle(current) }
                 } else if given {
                     // Named on the way out (Back), it is renamed all the same.
@@ -2901,24 +2973,24 @@ extension Workspace: EditorControllerDelegate {
         note.isNew = false
         Task {
             // The name typed stays while the file is renamed; it goes back only when the name was taken.
-            if await renaming.value == nil, self.note === note { editor.setTitle(note.url.deletingPathExtension().lastPathComponent) }
+            if await renaming.value == nil, self.note(shownIn: editor) === note { editor.setTitle(note.url.deletingPathExtension().lastPathComponent) }
         }
     }
 
     public func editor(_ editor: EditorController, suggestionsFor query: String) -> [LinkSuggestion] {
-        index.linkSuggestions(query, from: currentURL)
+        index.linkSuggestions(query, from: note(shownIn: editor)?.url)
     }
 
     public func editor(_ editor: EditorController, resolve target: String) -> URL? {
-        resolveLink(target)
+        resolveLink(target, from: note(shownIn: editor)?.url)
     }
 
-    /// The file a `[[link]]` in the open note goes to: one search knows, or for a note outside every location, which
-    /// search doesn't read the folder of, a note next to it.
-    private func resolveLink(_ target: String) -> URL? {
-        if let found = index.resolve(target, from: currentURL) { return found }
-        guard let currentURL, location(containing: currentURL) == nil else { return nil }
-        let folder = currentURL.deletingLastPathComponent()
+    /// The file a `[[link]]` in the note at `from` goes to: one search knows, or for a note outside every location,
+    /// which search doesn't read the folder of, a note next to it.
+    private func resolveLink(_ target: String, from: URL?) -> URL? {
+        if let found = index.resolve(target, from: from) { return found }
+        guard let from, location(containing: from) == nil else { return nil }
+        let folder = from.deletingLastPathComponent()
         let name = target.split(separator: "#").first.map(String.init) ?? target
         return ([name] + NoteSyntax.noteExtensions.sorted().map { name + "." + $0 })
             .map { folder.appendingPathComponent($0) }
@@ -2926,25 +2998,25 @@ extension Workspace: EditorControllerDelegate {
     }
 
     public func editor(_ editor: EditorController, linkTo url: URL) -> FileLink? {
-        libraryLink(to: url, from: currentURL)
+        libraryLink(to: url, from: note(shownIn: editor)?.url)
     }
 
     public func editorNoteName(_ editor: EditorController) -> String {
-        currentURL?.deletingPathExtension().lastPathComponent ?? "Note"
+        note(shownIn: editor)?.url.deletingPathExtension().lastPathComponent ?? "Note"
     }
 
     public func editorShowReminder(_ editor: EditorController) {
-        guard let currentURL, note != nil else { return }
+        guard editor === self.editor, let currentURL, note != nil else { return }
         askForReminder(currentURL)
     }
 
     public func editor(_ editor: EditorController, showTodoReminderOnLine line: Int, part: TodoPart) {
-        guard let currentURL, note != nil else { return }
-        askForTodoReminder(in: editor, url: currentURL, line: line, part: part)
+        guard let url = note(shownIn: editor)?.url else { return }
+        askForTodoReminder(in: editor, url: url, line: line, part: part)
     }
 
     public func editor(_ editor: EditorController, tickedRepeatingTodo source: String, line: Int, next: String) {
-        guard let currentURL, note != nil else { return }
-        repeatingTodoTicked(in: currentURL, line: line, source: source, next: next)
+        guard let url = note(shownIn: editor)?.url else { return }
+        repeatingTodoTicked(in: url, line: line, source: source, next: next)
     }
 }

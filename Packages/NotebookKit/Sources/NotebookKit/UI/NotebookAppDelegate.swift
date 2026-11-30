@@ -157,6 +157,8 @@ extension Workspace {
         while let below = window.sheetParent ?? window.parent { window = below }
         let isMain = isMainWindow(window)
         if isOtherWindowInFront == isMain { isOtherWindowInFront = !isMain }
+        let noteWindow = window.windowController as? NoteWindowController
+        if frontNoteWindow !== noteWindow { frontNoteWindow = noteWindow }
         // What was kept for Undo while the main window was closed, if it couldn't go there as it opened.
         if isMain { moveUndoToMainWindow() }
     }

@@ -87,11 +87,17 @@ enum DebugRemote {
         }
     }
 
+    /// Commands go to the main window, or after `usewindow note` to the note's own window opened last.
+    private static var usesNoteWindow = false
+
     private static var window: NSWindow? {
-        NSApp.windows.first { $0.isVisible && $0.frame.width > 500 && !($0 is NSPanel) }
+        if usesNoteWindow { return workspace?.noteWindows.controllers.last?.window }
+        return NSApp.windows.first { $0.isVisible && $0.frame.width > 500 && !($0 is NSPanel) && !($0.windowController is NoteWindowController) }
     }
 
-    private static var editor: EditorController? { workspace?.editor }
+    private static var editor: EditorController? {
+        usesNoteWindow ? workspace?.noteWindows.controllers.last?.editor : workspace?.editor
+    }
 
     private static func run(_ line: String) {
         let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
@@ -167,7 +173,7 @@ enum DebugRemote {
             guard let workspace else { break }
             let shown = workspace.showsTodos ? "To-dos" : workspace.currentURL?.lastPathComponent ?? "nothing"
             let responder = window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none"
-            let caret = workspace.editor.textView.selectedRange()
+            let caret = (editor ?? workspace.editor).textView.selectedRange()
             log("state shown=\(shown) responder=\(responder) caret=\(caret.location),\(caret.length) key=\(window?.isKeyWindow == true)")
         case "makekey":
             // The window key and main, as a click on it makes it, while the app stays in the background.
@@ -527,10 +533,19 @@ enum DebugRemote {
                 menu.performActionForItem(at: index)
             }
         case "windows":
-            // windows: the windows open.
+            // windows: the windows open, a note's own windows with their note, the key window marked.
             for window in NSApp.windows where window.isVisible && !(window is NSPanel) {
-                log("window \"\(window.title)\" id=\(window.identifier?.rawValue ?? "none")")
+                let note = (window.windowController as? NoteWindowController).map { " note=\($0.note.url.lastPathComponent)" } ?? ""
+                log("window \"\(window.title)\" id=\(window.identifier?.rawValue ?? "none")\(note)\(window.isKeyWindow ? " key" : "")")
             }
+        case "usewindow":
+            usesNoteWindow = argument == "note"
+        case "newwindow":
+            // newwindow <path>: the note in a window of its own, as Open in New Window.
+            workspace?.noteWindows.open(URL(fileURLWithPath: argument))
+        case "text":
+            // text: the text of the note the commands go to, its line breaks as \n.
+            log("text \(editor?.text.replacingOccurrences(of: "\n", with: "\\n") ?? "none")")
         case "quit":
             // quit: as ⌘Q, after this command: quitting can wait for notes (`.terminateLater`), and the remote would wait
             // inside its own timer, which can't fire again meanwhile. Not from the main queue either, which stops
