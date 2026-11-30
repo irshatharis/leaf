@@ -15,3 +15,6 @@ fastlane/Preview.html
 vendor/
 build-bench/
 build-dev/
+
+# Python bytecode
+__pycache__/

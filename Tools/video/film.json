@@ -1,0 +1,72 @@
+{
+  "voice": "thalia",
+  "size": [1920, 1080],
+  "fps": 30,
+  "captureFps": 60,
+  "window": [160, 90, 1200, 760],
+  "poster": "todos",
+  "scenes": [
+    {
+      "id": "open",
+      "enter": true,
+      "prep": [{"key": "cmd+down"}],
+      "beats": [
+        {"say": "This is Leaf, a Markdown notes app for the Mac.", "cam": {"zoom": 1.0}},
+        {"say": "It opens on today's note, so there's always a place to write.", "cam": {"zoom": 1.15, "at": [0.4, 0.3], "dur": 2.5}}
+      ]
+    },
+    {
+      "id": "todo",
+      "beats": [
+        {"say": "Write a line, and give it a tag.", "do": [{"at": 0.4, "type": "Water the plants on the balcony #home"}], "hold": 0.3, "cam": {"zoom": 1.18, "at": [0.4, 0.3], "dur": 1.5}},
+        {"key": "escape", "pause": 0.2},
+        {"say": "Command L turns it into a to-do.", "do": [{"at": "@turns", "key": "cmd+l"}]},
+        {"say": "Done with the roadmap? Command L again, and it's ticked off.", "do": [{"at": "@roadmap", "key": "up"}, {"at": "@roadmap+0.15", "key": "up"}, {"at": "@roadmap+0.3", "key": "up"}, {"at": "@again", "key": "cmd+l"}], "hold": 0.6}
+      ]
+    },
+    {
+      "id": "todos",
+      "beats": [
+        {"say": "Shift Command R opens To-dos.", "do": [{"at": "@opens", "key": "cmd+shift+r"}], "cam": {"zoom": 1.0, "dur": 1.0}},
+        {"say": "Every open to-do, from every note, grouped by tag.", "cam": {"zoom": 1.15, "at": [0.45, 0.6], "dur": 2.4}, "hold": 0.8}
+      ]
+    },
+    {
+      "id": "palette",
+      "beats": [
+        {"say": "Everything else is in Command K.", "do": [{"at": "@K", "key": "cmd+k"}], "cam": {"zoom": 1.12, "at": [0.5, 0.42]}},
+        {"say": "Type a few letters, press Return, and you're back on today's note.", "do": [{"at": "@few", "type": "today"}, {"at": "@back", "key": "return"}], "hold": 0.6}
+      ]
+    },
+    {
+      "id": "terminal",
+      "terminal": {"cwd": "Notes", "rect": [0.05, 0.52, 0.42, 0.36]},
+      "beats": [
+        {"say": "In the terminal, the leaf command opens any file in Leaf.", "do": [{"at": 0.3, "term": "leaf Lisbon.md"}], "cam": {"zoom": 1.0}},
+        {"say": "If the file is new, Leaf makes it.", "do": [{"at": "@file", "term": "leaf Packing.md"}], "hold": 0.8}
+      ]
+    },
+    {
+      "id": "files",
+      "terminal": {"cwd": "Notes", "rect": [0.17, 0.12, 0.66, 0.68], "solo": true},
+      "beats": [
+        {"say": "Your notes stay plain Markdown files, in a folder you pick.", "do": [{"at": "@plain", "term": "ls"}], "cam": {"zoom": 1.0}},
+        {"say": "Keep the folder in iCloud Drive, and they're on every Mac you use.", "do": [{"at": 0.2, "term": "cat Lisbon.md"}], "hold": 0.8}
+      ]
+    },
+    {
+      "id": "fast",
+      "beats": [
+        {"say": "Command P jumps to any note as fast as you type.", "do": [{"at": "@P", "key": "cmd+p"}, {"at": "@any", "type": "groc"}, {"at": "@fast", "key": "return"}], "cam": {"zoom": 1.0}},
+        {"say": "Leaf is a native Mac app, small enough to leave open all day.", "hold": 0.6}
+      ]
+    },
+    {
+      "id": "end",
+      "card": {"title": "Leaf", "tagline": "Plain Markdown notes for your Mac.", "url": "leaf.irshath.com"},
+      "beats": [
+        {"say": "Leaf. Get it at leaf dot ir-shath dot com.", "caption": "Leaf. Get it at leaf.irshath.com", "hold": 1.6}
+      ]
+    }
+  ]
+}
