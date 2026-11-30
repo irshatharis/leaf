@@ -223,6 +223,29 @@ extension EditorController: NSTextViewDelegate, NSTextFieldDelegate {
         textChanged()
     }
 
+    /// The same note changed in another window: the change is made here too, so both show one text, and what is at the
+    /// top of this one stays where it is. Undo here forgets what it kept of the text, whose places in it no longer hold;
+    /// the other window's Undo takes the change back.
+    func takeChange(in range: NSRange, with replacement: String) {
+        guard range.upperBound <= storage.length else { return }
+        let delta = (replacement as NSString).length - range.length
+        func moved(_ index: Int) -> Int {
+            if index >= range.upperBound { return index + delta }
+            return index > range.location ? range.location + (replacement as NSString).length : index
+        }
+        let selection = self.selection
+        let top = firstVisibleCharacter()
+        isTakingChange = true
+        preservingScroll(anchor: top, movedTo: moved(top)) {
+            storage.replaceCharacters(in: range, with: replacement)
+            let start = moved(selection.location)
+            setSelection(NSRange(location: start, length: moved(selection.upperBound) - start))
+        }
+        isTakingChange = false
+        forgetTextUndo()
+        textChanged()
+    }
+
     /// Another note: Undo forgets the changes to the text. They are in the window's undo with the changes to files,
     /// in the order they were made (`Workspace+Undo`), which stay. The text's are also taken from the window it was
     /// last changed in, should the text view be out of that window now.

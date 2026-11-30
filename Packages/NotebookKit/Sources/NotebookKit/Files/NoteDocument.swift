@@ -190,6 +190,8 @@ public final class NoteDocument: NSObject, NSFilePresenter {
     /// asked about any more keeps both (`keepBoth`).
     func close() {
         guard !isClosed else { return }
+        // Still open in another window, which goes on with it.
+        guard openings == 1 else { return openings -= 1 }
         // What was typed is the note's text from now on, and the editor may show another note next.
         takeTyped()
         typingEditor = nil
@@ -896,6 +898,53 @@ public final class NoteDocument: NSObject, NSFilePresenter {
         settling = .resolved(copying: resolution == .keepBoth ? conflict : nil)
         next()
         return text
+    }
+
+    // MARK: - One note in several windows
+
+    /// The windows that have the note open: the main window, and windows of its own (`NoteWindows`). It is left once
+    /// the last of them leaves it (`close`).
+    @ObservationIgnored private var openings = 1
+    /// The editors showing the note, each with the load it was shown in: one loaded with another note since doesn't.
+    @ObservationIgnored private var shownIn: [Shown] = []
+
+    private struct Shown {
+        weak var editor: EditorController?
+        let load: Int
+    }
+
+    /// The note open at `url` in another window, open in one more, or a new one: a note open in two windows is one
+    /// note, so the two show one text, and it is saved once.
+    static func open(_ url: URL) -> NoteDocument {
+        guard let open = all.allObjects.first(where: { !$0.isClosed && sameFile($0.url, url) }) else { return NoteDocument(url: url) }
+        open.openings += 1
+        return open
+    }
+
+    /// Another window has the note open as well.
+    var isOpenElsewhere: Bool { openings > 1 }
+
+    /// The editors that show the note now.
+    var editors: [EditorController] {
+        shownIn.compactMap { shown in shown.editor.flatMap { $0.loadCount == shown.load ? $0 : nil } }
+    }
+
+    /// `editor` was just loaded with the note, its text or only its title: what is typed in it is made in the note's
+    /// other editors too, and theirs in it.
+    func show(in editor: EditorController) {
+        shownIn.removeAll { $0.editor == nil || $0.editor === editor }
+        shownIn.append(Shown(editor: editor, load: editor.loadCount))
+        #if os(macOS)
+        editor.onTextReplaced = { [weak self, weak editor] range, replacement in
+            guard let self, let editor, editors.contains(where: { $0 === editor }) else { return }
+            for other in editors where other !== editor { other.takeChange(in: range, with: replacement) }
+        }
+        #endif
+    }
+
+    /// `editor` no longer shows the note: it shows another file, or nothing.
+    func hide(from editor: EditorController) {
+        shownIn.removeAll { $0.editor == nil || $0.editor === editor }
     }
 
     // MARK: - Notes being written

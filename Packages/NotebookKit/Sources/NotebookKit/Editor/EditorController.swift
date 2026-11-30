@@ -161,6 +161,12 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
     private var isApplyingStyle = false
     /// True while the editor changes the text itself, so its own changes aren't taken for typing.
     var isPerformingEdit = false
+    #if os(macOS)
+    /// Told of each change to the text as it is made, where it was and what replaced it: the note shown here and in a
+    /// window of its own makes it in the other editor too (`NoteDocument.show(in:)`). Not of a change taken from there.
+    var onTextReplaced: ((NSRange, String) -> Void)?
+    var isTakingChange = false
+    #endif
     /// How many changes that keep the note where it is on the screen are being made (`preservingScroll`): the caret
     /// they move isn't brought into view.
     private var keepingScroll = 0
@@ -492,6 +498,11 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
 
     public func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions, range editedRange: NSRange, changeInLength delta: Int) {
         guard editedMask.contains(.editedCharacters), !isApplyingStyle else { return }
+        #if os(macOS)
+        if !isLoading, !isTakingChange, let onTextReplaced {
+            onTextReplaced(NSRange(location: editedRange.location, length: editedRange.length - delta), nsText.substring(with: editedRange))
+        }
+        #endif
         #if os(iOS)
         let oldRange = NSRange(location: editedRange.location, length: editedRange.length - delta)
         let removed = shadowText.substring(with: oldRange)
