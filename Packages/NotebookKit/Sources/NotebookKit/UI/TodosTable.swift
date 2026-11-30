@@ -125,7 +125,7 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     let workspace: Workspace
     let table = TodosTableView()
     let scrollView = NSScrollView()
-    private var model = TodosTableModel()
+    private(set) var model = TodosTableModel()
     private(set) var actions: TodosTableActions?
     /// The to-dos' rows measured, by id, for the width they were measured at.
     private var layouts: [String: TodoCellLayout] = [:]
