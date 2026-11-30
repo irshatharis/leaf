@@ -362,11 +362,11 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
-            Section("Folders") {
+            Section {
                 ForEach(workspace.locations) { location in
                     HStack {
-                        Image(systemName: location.isICloudDrive ? "icloud" : "folder")
-                            .foregroundStyle(Color.theme(Theme.accent))
+                        Image(systemName: location.path.hasPrefix(Location.iCloudDrivePath) ? "icloud" : "folder")
+                            .foregroundStyle(Color.accentColor)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(location.name)
                             Text(location.path).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -375,7 +375,23 @@ struct GeneralSettings: View {
                         Button("Remove") { workspace.removeLocation(location.id) }
                     }
                 }
-                Button("Open Folder…") { workspace.chooseLocation() }
+                // The welcome screen's places, for keeping notes somewhere else later: add the new place, then remove
+                // the old one. Removing deletes nothing.
+                Menu("Add Folder") {
+                    Button { workspace.keepNotes(in: .iCloudDrive) } label: { Label("iCloud Drive", systemImage: "icloud") }
+                        .disabled(!isNew(.iCloudDrive))
+                    Button { workspace.keepNotes(in: .thisMac) } label: { Label("On This Mac", systemImage: "laptopcomputer") }
+                        .disabled(!isNew(.thisMac))
+                    Divider()
+                    Button { workspace.keepNotes(in: .chosenFolder) } label: { Label("Choose a Folder…", systemImage: "folder") }
+                }
+                .fixedSize()
+            } header: {
+                Text("Where your notes live")
+            } footer: {
+                Text("Leaf shows the notes in these folders. Removing one from Leaf deletes nothing.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
             }
             Section("Notes") {
                 let folder = workspace.defaultFolder
@@ -408,6 +424,12 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// A place whose Leaf folder isn't in the sidebar yet, and is there to be made: iCloud Drive's only while it is on.
+    private func isNew(_ place: NotesPlace) -> Bool {
+        guard let folder = place.folder else { return false }
+        return !workspace.locations.contains { $0.url == folder.standardizedFileURL }
     }
 }
 
