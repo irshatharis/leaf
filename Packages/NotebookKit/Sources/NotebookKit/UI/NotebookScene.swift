@@ -28,7 +28,6 @@ public struct NotebookScene: Scene {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Leaf") { Acknowledgements.showAbout() }
-                Button("Rate Leaf on the App Store…") { AppReview.openAppStore() }
             }
             CommandGroup(replacing: .importExport) {
                 Button { workspace.chooseAppleNotesExport() } label: { Label("Import from Apple Notes…", systemImage: "square.and.arrow.down.on.square") }
