@@ -33,7 +33,7 @@ This installs `/Applications/Leaf.app` and the `leaf` command into `~/.local/bin
 
   `LEAF_APP` points it at another build, and `LEAF_APP_ARGS` passes arguments when it starts Leaf, such as
   `LEAF_APP=build/Build/Products/Release/Leaf.app LEAF_APP_ARGS="-NotebookLibrary ~/test-notes" build/leaf a.md`.
-- ⌘P goes to a file, recently opened first. ⌘K runs a command. ⌥⌘F searches inside notes.
+- ⌘P goes to a file, recently opened first. ⌘K (or ⌃⇧P, as in VS Code) runs a command. ⌥⌘F searches inside notes.
 - ⌘B toggles the sidebar, ⇧⌘B the outline. ⌘L makes a checklist, ⇧⌘L a link.
 - With the header set to Show on Hover, it comes in when the pointer is anywhere over its place at the top of the window.
 

@@ -137,24 +137,36 @@ final class HeaderHoverTests: XCTestCase {
         window.contentView = content
         let zone = HeaderZoneView(frame: content.bounds)
         content.addSubview(zone)
+        let focused = KeyRecorder(frame: content.bounds)
+        content.addSubview(focused)
         var palettes = 0
         zone.palette = { palettes += 1 }
-        window.orderFront(nil)
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(focused)
 
-        func press(_ letter: String, _ flags: NSEvent.ModifierFlags) throws -> NSEvent? {
+        func press(_ letter: String, _ flags: NSEvent.ModifierFlags) throws {
             let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
                                                        context: nil, characters: "\u{10}", charactersIgnoringModifiers: letter, isARepeat: false, keyCode: 35))
-            NSApp.postEvent(event, atStart: true)
-            return NSApp.nextEvent(matching: .keyDown, until: Date().addingTimeInterval(0.3), inMode: .default, dequeue: true)
+            NSApp.sendEvent(event)
         }
+        let upArrow = String(Character(UnicodeScalar(UInt16(NSUpArrowFunctionKey))!))
 
-        XCTAssertNil(try press("P", [.control, .shift]), "taken by the window")
+        try press("P", [.control, .shift])
         XCTAssertEqual(palettes, 1)
-        let up = try press("p", .control)
-        XCTAssertEqual(up?.charactersIgnoringModifiers, String(Character(UnicodeScalar(UInt16(NSUpArrowFunctionKey))!)), "the up arrow")
+        XCTAssertTrue(focused.received.isEmpty, "taken by the window, not typed")
+        try press("p", .control)
+        XCTAssertEqual(focused.received, [upArrow], "⌃P is the up arrow")
         XCTAssertEqual(palettes, 1, "⌃P doesn't open the palette")
-        XCTAssertNil(try press("P", [.control, .shift]))
+        try press("P", [.control, .shift])
         XCTAssertEqual(palettes, 2, "again, to close it")
+        XCTAssertEqual(focused.received, [upArrow])
+    }
+
+    /// What reaches the view the keyboard is in.
+    private final class KeyRecorder: NSView {
+        var received: [String] = []
+        override var acceptsFirstResponder: Bool { true }
+        override func keyDown(with event: NSEvent) { received.append(event.charactersIgnoringModifiers ?? "") }
     }
 
     private final class FlippedView: NSView {

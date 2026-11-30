@@ -51,7 +51,8 @@ struct MainView: View {
                 .toolbar(removing: .title)
         }
         .navigationTitle(workspace.currentTitle)
-        .background(WindowChrome(mode: settings.headerMode, back: { workspace.goBack() }, forward: { workspace.goForward() })
+        .background(WindowChrome(mode: settings.headerMode, back: { workspace.goBack() }, forward: { workspace.goForward() },
+                                 palette: { workspace.togglePalette(.commands) })
             .ignoresSafeArea())
         .overlay { PaletteHost(workspace: workspace, actions: paletteActions) }
         .alert(conflictTitle, isPresented: Binding(get: { workspace.note?.conflict != nil }, set: { _ in }), presenting: workspace.note?.conflict) { _ in
@@ -90,17 +91,19 @@ private extension View {
 
 /// The window's title bar without a title. Its header, the traffic lights and toolbar, is always shown or comes in
 /// while the pointer is over its place (`HeaderHover`). Keys as in Neovim: ⌃O and ⌃I go back and forward, ⌃N and ⌃P
-/// act as the down and up arrows in every list.
+/// act as the down and up arrows in every list; and as in VS Code, ⌃⇧P opens the command palette.
 private struct WindowChrome: NSViewRepresentable {
     let mode: HeaderMode
     let back: () -> Void
     let forward: () -> Void
+    let palette: () -> Void
 
     func makeNSView(context: Context) -> HeaderZoneView { HeaderZoneView() }
 
     func updateNSView(_ view: HeaderZoneView, context: Context) {
         view.back = back
         view.forward = forward
+        view.palette = palette
         view.mode = mode
     }
 }
@@ -112,6 +115,8 @@ final class HeaderZoneView: NSView {
     let hover = HeaderHover()
     var back: () -> Void = {}
     var forward: () -> Void = {}
+    /// ⌃⇧P: the command palette, opened or closed as ⌘K does.
+    var palette: () -> Void = {}
     var mode = HeaderMode.always {
         didSet {
             guard mode != oldValue else { return }
@@ -202,16 +207,33 @@ final class HeaderZoneView: NSView {
         }
     }
 
+    /// The window's own keys, by the modifiers held and the letter, wherever the keyboard is in it: a list, a note, the
+    /// palette's field. ⌃P and ⌃⇧P are told apart by Shift.
+    private enum ChromeKey {
+        case back, forward, down, up, palette
+
+        init?(_ event: NSEvent) {
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            switch (flags, event.charactersIgnoringModifiers?.lowercased()) {
+            case (.control, "o"): self = .back
+            case (.control, "i"): self = .forward
+            case (.control, "n"): self = .down
+            case (.control, "p"): self = .up
+            case ([.control, .shift], "p"): self = .palette
+            default: return nil
+            }
+        }
+    }
+
     private func watchKeys() {
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let window, event.window === window,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .control else { return event }
-            switch event.charactersIgnoringModifiers {
-            case "o": back(); return nil
-            case "i": forward(); return nil
-            case "n": return Self.arrow(NSDownArrowFunctionKey, keyCode: 125, like: event)
-            case "p": return Self.arrow(NSUpArrowFunctionKey, keyCode: 126, like: event)
-            default: return event
+            guard let self, let window, event.window === window, let key = ChromeKey(event) else { return event }
+            switch key {
+            case .back: back(); return nil
+            case .forward: forward(); return nil
+            case .palette: palette(); return nil
+            case .down: return Self.arrow(NSDownArrowFunctionKey, keyCode: 125, like: event)
+            case .up: return Self.arrow(NSUpArrowFunctionKey, keyCode: 126, like: event)
             }
         }
     }
