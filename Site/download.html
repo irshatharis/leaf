@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download and install Leaf</title>
+<meta name="description" content="How to download Leaf, open it the first time, choose where your notes live, and update or remove it.">
+<meta name="theme-color" content="#fbfbf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121412" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.webp" alt="" width="28" height="28">Leaf</a>
+  <nav>
+    <a class="wide" href="/#features">Features</a>
+    <a href="/download" aria-current="page">Install</a>
+    <a href="/privacy">Privacy</a>
+  </nav>
+</header>
+
+<main class="doc">
+  <h1>Install Leaf</h1>
+  <p class="lede">It takes about a minute. You need a Mac with Apple silicon and macOS 27 or later.</p>
+
+  <div class="cta" style="align-items:flex-start">
+    <a class="button" href="/downloads/Leaf.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>Download Leaf.dmg</a>
+    <span class="meta">Version 1.3.0 · about 10 MB · <span data-confirm="checksum">SHA-256 published with the release</span></span>
+  </div>
+
+  <h2 id="install">1. Move Leaf to Applications</h2>
+  <ol class="steps">
+    <li>Open <code>Leaf.dmg</code> from your Downloads folder.</li>
+    <li>Drag Leaf onto the Applications folder in the window that opens.</li>
+    <li>Eject the disk image in the Finder sidebar. You can delete <code>Leaf.dmg</code> afterwards.</li>
+  </ol>
+
+  <h2 id="first-open">2. Open it the first time</h2>
+  <p>Leaf isn't notarized by Apple yet, so macOS stops it the first time it opens. You allow it once, and after that it opens like any other app.</p>
+  <ol class="steps" data-confirm="gatekeeper-wording">
+    <li>Open Leaf from Applications. macOS says it could not verify that Leaf is free of malware. Click <strong>Done</strong>.</li>
+    <li>Open <strong>System Settings</strong> and choose <strong>Privacy &amp; Security</strong>.</li>
+    <li>Scroll down to <strong>Security</strong>. Next to the line saying Leaf was blocked, click <strong>Open Anyway</strong>.</li>
+    <li>Confirm with Touch ID or your password. If macOS asks once more, click <strong>Open Anyway</strong>.</li>
+  </ol>
+  <p>If you use the Terminal, this does the same in one step. It removes the quarantine flag macOS puts on downloaded apps.</p>
+<pre><code>xattr -dr com.apple.quarantine /Applications/Leaf.app</code></pre>
+
+  <h2 id="notes">3. Choose where your notes live</h2>
+  <p>The first time Leaf opens, it asks where to keep your notes.</p>
+  <ul data-confirm="onboarding-labels">
+    <li><strong>iCloud Drive</strong>, recommended. Apple syncs the folder to your other Macs, and to the Files app on iPhone and iPad.</li>
+    <li><strong>On this Mac</strong>. The notes stay on this Mac only.</li>
+    <li><strong>A folder you already have</strong>, such as an Obsidian vault or a folder of Markdown files. Leaf works on the files in place.</li>
+  </ul>
+  <p>Each note is a Markdown file in that folder. To add another folder later, choose File, Open Folder. Each folder shows in the sidebar.</p>
+
+  <h2 id="cli">4. Add the <code>leaf</code> command</h2>
+  <p data-confirm="cli-install">To open notes from the Terminal, choose Leaf, Install Command Line Tool. It puts <code>leaf</code> in <code>~/.local/bin</code>. If that folder isn't on your <code>PATH</code> yet, add this line to <code>~/.zshrc</code>:</p>
+<pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
+  <p>Then try it:</p>
+<pre><code><span class="c"># open a note, made if missing</span>
+leaf notes/today.md
+<span class="c"># open it in a window of its own</span>
+leaf -n plan.md
+<span class="c"># add a folder to the sidebar</span>
+leaf ~/notes
+leaf --help</code></pre>
+
+  <h2 id="update">Updating</h2>
+  <p>Leaf doesn't update itself yet. When a new version is out, download it from this page and drag it to Applications, replacing the old one. Your notes and settings stay as they are. macOS may ask you to allow the new copy once, as in step 2. Leaf, About Leaf shows the version you have.</p>
+
+  <h2 id="uninstall">Uninstalling</h2>
+  <ol class="steps">
+    <li>Quit Leaf and drag it from Applications to the Trash.</li>
+    <li data-confirm="cli-install">If you added the <code>leaf</code> command, remove it with <code>rm ~/.local/bin/leaf</code>.</li>
+    <li>To remove Leaf's settings and caches too, run the lines below.</li>
+  </ol>
+<pre><code>rm -rf ~/Library/Application\ Support/com.irshath.Leaf
+rm -rf ~/Library/Caches/com.irshath.Leaf
+defaults delete com.irshath.Leaf</code></pre>
+  <p class="note">The first folder holds the earlier versions of your notes, to-dos you added in To-dos without a note, and any text Leaf could not save to its note, such as when a disk was full. Copy out anything you want to keep first. Your notes in your own folders are not touched.</p>
+</main>
+
+<footer>
+  <div class="row">
+    <span>Leaf 1.3.0</span>
+    <nav><a href="/">Home</a><a href="/privacy">Privacy</a><a href="https://www.gnu.org/licenses/gpl-3.0.html">License</a></nav>
+  </div>
+  <p>Leaf is a fork of <a href="https://github.com/lukaskaibel/notebook">Notebook</a> by Lukas Kaibel, licensed under the GNU GPL version 3.</p>
+</footer>
+</div>
+</body>
+</html>
