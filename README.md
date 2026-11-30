@@ -1,42 +1,51 @@
 # Leaf
 
-A fast, minimal Markdown notes app for the Mac that works on a plain folder of `.md` files.
+A calm, fast, native Markdown notes app for the Mac. Your notes are plain `.md` files in folders you choose, and any
+other app can open them.
 
-Leaf is a fork of [Notebook](https://github.com/lukaskaibel/notebook) by Lukas Kaibel. It keeps Notebook's editor,
-where Markdown renders as you type and its marks show only around the cursor, and removes most of the rest.
+Markdown renders as you type, and its marks show only around the cursor. ⌘P goes to any note, ⌘K runs any command, and
+⌥⌘F searches inside every note.
 
 ## Install
 
-Needs macOS 27 and Xcode 27.
+Leaf needs macOS 27.
+
+1. Download `Leaf-1.0.dmg` and open it.
+2. Drag **Leaf** onto **Applications**.
+3. Open Leaf from Applications. Leaf isn't notarized by Apple, so macOS stops it the first time with "“Leaf” Not
+   Opened". Click **Done**, not **Move to Trash**.
+4. Open **System Settings** > **Privacy & Security** and scroll to **Security**. Next to "“Leaf” was blocked to protect
+   your Mac.", click **Open Anyway**, and confirm with your password or Touch ID.
+
+macOS remembers the choice, and Leaf opens normally after that.
+
+To check the download, compare its SHA-256 with the one published next to it: `shasum -a 256 Leaf-1.0.dmg`.
+
+## Open notes from Terminal
+
+Choose **Leaf** > **Install Command Line Tool…** to add the `leaf` command to `/usr/local/bin`. macOS asks for an
+administrator's password if that folder needs one. The command opens notes and folders in Leaf and returns at once:
 
 ```sh
-git clone git@github.com:irshatharis/leaf.git
-cd leaf
-Tools/build.sh
+leaf                    # bring Leaf to the front
+leaf notes/today.md     # open a note; a missing .md file is created first
+leaf -n draft.md        # open a note in a window of its own
+leaf ~/notes            # add the folder to the sidebar
+leaf --help
 ```
 
-This installs `/Applications/Leaf.app` and the `leaf` command into `~/.local/bin`.
+## Keep notes in iCloud
 
-## Use
+Leaf works on any folder, so a folder in iCloud Drive syncs your notes to your other devices as iCloud syncs any file.
+On the first screen, click **Open iCloud Drive** and choose the folder. Leaf downloads notes that aren't on the Mac yet
+when you open or search them.
 
-- Everything opens in Leaf's one window, also a note outside your folders (it shows with no row selected in the
-  sidebar). The 20 files opened last stay in ⌘P.
-- The `leaf` command opens notes and folders from the terminal and returns at once:
+## Build from source
 
-  ```sh
-  leaf                    # bring Leaf to the front
-  leaf notes/today.md     # open a note; a missing .md, .markdown or .adoc file is created first
-  leaf ~/repo/docs/a.md b.md
-  leaf ~/notes            # add the folder to the sidebar, or show it there
-  leaf --help
-  ```
-
-  `LEAF_APP` points it at another build, and `LEAF_APP_ARGS` passes arguments when it starts Leaf, such as
-  `LEAF_APP=build/Build/Products/Release/Leaf.app LEAF_APP_ARGS="-NotebookLibrary ~/test-notes" build/leaf a.md`.
-- ⌘P goes to a file, recently opened first. ⌘K (or ⌃⇧P, as in VS Code) runs a command. ⌥⌘F searches inside notes.
-- ⌘B toggles the sidebar, ⇧⌘B the outline. ⌘L ticks a to-do or unticks it, as its circle does, and makes other lines to-dos; ⇧⌘L makes a link.
-- With the header set to Show on Hover, it comes in when the pointer is anywhere over its place at the top of the window.
+You need Xcode 27. `Tools/build.sh` builds Leaf and installs it in `/Applications`. `Tools/release.sh` builds the disk
+image in `build/release`.
 
 ## License
 
-GPL-3.0, the same as Notebook. See [LICENSE](LICENSE).
+Leaf is free software under the [GNU General Public License, version 3](LICENSE). It is a modified version of
+[Notebook](https://github.com/lukaskaibel/notebook) by Lukas Kaibel, which is under the same license.
