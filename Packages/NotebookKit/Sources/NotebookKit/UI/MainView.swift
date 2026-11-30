@@ -49,6 +49,7 @@ struct MainView: View {
                 }
                 .toolbar { DocumentToolbar(workspace: workspace) }
                 .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         }
         .navigationTitle(workspace.currentTitle)
         .background(WindowChrome(mode: settings.headerMode, back: { workspace.goBack() }, forward: { workspace.goForward() },
@@ -151,6 +152,7 @@ final class HeaderZoneView: NSView {
         guard let window else { return }
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
         window.styleMask.insert(.fullSizeContentView)
         showHeader(mode == .always, animated: false)
         // The title bar may not be there yet as the window first shows.
