@@ -1301,7 +1301,8 @@ final class NewTodoCell: NSView, TodosHoverable {
     }
 }
 
-/// A row that is SwiftUI: the page's header, or the to-do being edited.
+/// A row that is SwiftUI: the page's header, or the to-do being edited. It shows as much of the SwiftUI as the row
+/// has room for while the row grows or shrinks to it, never over the rows around.
 final class TodosHostCell: NSView {
     private let x: CGFloat
     private let width: CGFloat
@@ -1312,6 +1313,7 @@ final class TodosHostCell: NSView {
         self.width = width
         self.bottom = bottom
         super.init(frame: .zero)
+        clipsToBounds = true
         addSubview(view)
     }
 
@@ -1330,23 +1332,43 @@ final class TodosHostCell: NSView {
 final class TodosHosted {
     let controller: NSHostingController<AnyView>
     var sizeChanged: (() -> Void)?
-    private var observation: NSKeyValueObservation?
 
     init(_ view: AnyView) {
-        controller = NSHostingController(rootView: view)
-        controller.sizingOptions = .preferredContentSize
+        controller = NSHostingController(rootView: AnyView(EmptyView()))
+        controller.sizingOptions = []
         controller.safeAreaRegions = []
-        observation = controller.observe(\.preferredContentSize) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.sizeChanged?() }
-        }
+        set(view)
     }
 
+    /// The SwiftUI tells when its height changes. The hosting controller's preferred size changes then too, but it
+    /// tells no observer of it.
     func set(_ view: AnyView) {
-        controller.rootView = view
+        controller.rootView = AnyView(PinnedToTop {
+            view.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [weak self] _ in
+                // Measured again once SwiftUI is done with this update, which the measuring would be part of.
+                DispatchQueue.main.async { self?.sizeChanged?() }
+            }
+        })
     }
 
     func height(for width: CGFloat) -> CGFloat {
-        ceil(controller.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        ceil(controller.sizeThatFits(in: CGSize(width: width, height: 0)).height)
+    }
+}
+
+/// As tall as its row, with what it holds at the top at its own height, however tall the row is: as the line for
+/// notes and the buttons come or go under a to-do, the row grows or shrinks while SwiftUI animates to the new height,
+/// and a hosting view keeps a view taller or shorter than itself in its middle, which moved the words up and down.
+/// Offered no height, it is as tall as what it holds.
+private struct PinnedToTop: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let content = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        let height = proposal.height.flatMap { $0 > 0 && $0.isFinite ? $0 : nil } ?? content.height
+        return CGSize(width: proposal.width ?? content.width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
 
