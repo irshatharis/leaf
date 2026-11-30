@@ -386,7 +386,9 @@ extension MarkdownTextView {
     @objc func makeBody(_ sender: Any?) { controller?.setLineFormat(.body) }
     @objc func makeBulletedList(_ sender: Any?) { controller?.setLineFormat(.bullets) }
     @objc func makeNumberedList(_ sender: Any?) { controller?.setLineFormat(.numbered) }
-    @objc func makeChecklist(_ sender: Any?) { controller?.setLineFormat(.checklist) }
+    /// Checklist (⌘L): ticks the to-dos or unticks them, or makes the lines to-dos (`EditorController.toggleTodos`).
+    @objc func toggleTodo(_ sender: Any?) { controller?.toggleTodos() }
+    @objc func removeCheckbox(_ sender: Any?) { controller?.removeCheckboxes() }
     @objc func makeQuote(_ sender: Any?) { controller?.setLineFormat(.quote) }
     @objc func insertTable(_ sender: Any?) { controller?.insertTable() }
     @objc func addTableRowAbove(_ sender: Any?) { controller?.editTable(.addRow(above: true)) }

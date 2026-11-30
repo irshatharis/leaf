@@ -886,6 +886,9 @@ struct TodosView: View {
             startEditing(item, at: nil, in: rows[index].kind)
         case .escape:
             self.selected = nil
+        case .toggle:
+            guard rows[index].row.isTodo else { return false }
+            tick(rows[index].row, in: rows[index].kind)
         }
         return true
     }

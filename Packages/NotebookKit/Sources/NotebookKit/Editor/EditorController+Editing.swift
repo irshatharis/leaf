@@ -1079,8 +1079,8 @@ extension EditorController {
         // Picked rather than typed: the #s of a heading don't show on a touch keyboard.
         typedHeading = nil
         let text = nsText
-        let first = document.lineIndex(containing: selection.location)
-        let last = document.lineIndex(containing: max(selection.location, selection.upperBound - (selection.length > 0 ? 1 : 0)))
+        let touched = selectedLines
+        let first = touched.lowerBound, last = touched.upperBound
         let range = NSRange(location: document.lines[first].range.location, length: document.lines[last].range.upperBound - document.lines[first].range.location)
 
         // Applying a list format to lines that all have it already takes it off.
@@ -1103,6 +1103,11 @@ extension EditorController {
             var indent = ""
             if case .listItem(let item) = line.kind { indent = text.substring(with: item.indentRange) }
             if line.kind == .blank, first != last { lines.append(""); continue }
+            // To-dos among the lines made to-dos stay as they are, ticked or not.
+            if case .checklist = format, !all, case .listItem(let item) = line.kind, item.isTask {
+                lines.append(text.substring(with: line.range))
+                continue
+            }
             let prefix: String
             switch all ? .body : format {
             case .body: prefix = ""; indent = ""
@@ -1121,6 +1126,49 @@ extension EditorController {
         let newPrefix = (lines.first.map { ($0 as NSString).length } ?? 0) - (text.substring(with: NSRange(location: document.lines[first].content.location, length: document.lines[first].range.upperBound - document.lines[first].content.location)) as NSString).length
         let caret = range.location + max(0, newPrefix) + max(0, caretOffset)
         replace(range, with: result, select: selection.length > 0 ? NSRange(location: range.location, length: (result as NSString).length) : NSRange(location: min(caret, range.location + (result as NSString).length), length: 0), actionName: "Format")
+    }
+
+    /// The lines the selection touches: a selection that ends at the start of a line doesn't touch it.
+    var selectedLines: ClosedRange<Int> {
+        let selection = self.selection
+        let first = document.lineIndex(containing: selection.location)
+        return first...max(first, document.lineIndex(containing: max(selection.location, selection.upperBound - (selection.length > 0 ? 1 : 0))))
+    }
+
+    /// What Checklist (⌘L) does for the lines the selection touches, blank lines aside.
+    var checklistAction: ChecklistAction {
+        guard !document.lines.isEmpty else { return .makeTodos }
+        var anyOpen = false
+        var anyTodo = false
+        for index in selectedLines where document.lines[index].kind != .blank {
+            guard case .listItem(let item) = document.lines[index].kind, item.isTask else { return .makeTodos }
+            anyTodo = true
+            if !item.checked { anyOpen = true }
+        }
+        return !anyTodo ? .makeTodos : anyOpen ? .markDone : .markNotDone
+    }
+
+    /// Checklist (⌘L): over to-dos, ticks them all if one is open and unticks them all if not, each as a click on its
+    /// circle does, a repeating one writing its next, in one change Undo takes back. Over lines that aren't all
+    /// to-dos, makes the others to-dos.
+    func toggleTodos() {
+        let action = checklistAction
+        guard action != .makeTodos else { return setLineFormat(.checklist) }
+        let done = action == .markDone
+        let lines = selectedLines.filter { todo(onLine: $0).map { $0.done != done } ?? false }
+        let manager = textView.undoManager
+        let opens = manager?.groupingLevel == 0
+        if opens { manager?.beginUndoGrouping() }
+        // From the last up, so a next one written above a to-do leaves the lines before it where they are.
+        for line in lines.reversed() { setTodoDone(line: line, done) }
+        manager?.setActionName(done ? "Check" : "Uncheck")
+        if opens { manager?.endUndoGrouping() }
+    }
+
+    /// Remove Checkbox: the to-dos the selection touches become plain text.
+    func removeCheckboxes() {
+        guard checklistAction != .makeTodos else { return }
+        setLineFormat(.body)
     }
 
     /// ⌘⇧U as in Notes: ticks or unticks the tasks the selection touches.

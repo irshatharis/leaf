@@ -1,15 +1,12 @@
 #if os(macOS)
 import Foundation
 
-/// The window's header (traffic lights and toolbar) in Show on Hover: hidden until the pointer reaches the window's top
-/// edge anywhere along it, then shown until the pointer has been off the header for a moment. It stays while a menu or
-/// popover is out, as one opened from the toolbar is. Distances are from the window's top edge, negative above it.
+/// The window's header (traffic lights and toolbar) in Show on Hover: hidden until the pointer is anywhere over where
+/// it shows, the window's whole width from its top edge to the header's bottom, then shown until the pointer has been
+/// off it for a moment. It stays while a menu or popover is out, as one opened from the toolbar is. Distances are from
+/// the window's top edge, negative above it.
 @MainActor
 final class HeaderHover {
-    /// How near the top edge the pointer shows the header.
-    static let edge: CGFloat = 8
-    /// How far below the header the pointer may stray before it counts as gone.
-    static let margin: CGFloat = 12
     static let fade: TimeInterval = 0.24
 
     private(set) var isShown = false {
@@ -20,9 +17,8 @@ final class HeaderHover {
     var pointer: () -> CGFloat? = { nil }
     /// A menu or popover is out, and the header stays for it.
     var holdsOpen: () -> Bool = { false }
-    /// The strip watched along the top: the header's height and a little more.
+    /// How tall the header is: the title bar and the toolbar, as the window has them (`HeaderZoneView`).
     var headerHeight: CGFloat = 52
-    var zoneHeight: CGFloat { headerHeight + Self.margin }
     private let grace: TimeInterval
     private var leaving: Timer?
 
@@ -30,21 +26,25 @@ final class HeaderHover {
         self.grace = grace
     }
 
-    /// The pointer moved within the strip watched along the top.
+    private func isOverHeader(_ y: CGFloat) -> Bool {
+        y >= 0 && y <= headerHeight
+    }
+
+    /// The pointer moved over the header's place.
     func moved(fromTop y: CGFloat) {
-        if isShown {
-            stopLeaving()
-        } else if y <= Self.edge {
-            isShown = true
-        }
+        guard isOverHeader(y) else { return }
+        stopLeaving()
+        isShown = true
     }
 
+    /// The pointer came over the header's place.
     func entered() {
-        if isShown { stopLeaving() }
+        stopLeaving()
+        isShown = true
     }
 
-    /// The pointer left the strip. Through the top edge it may have skipped the last points below it in one move, as a
-    /// quick flick to the top of the screen does, and that shows the header too.
+    /// The pointer left the header's place. Through the top edge it may have skipped it in one move, as a quick flick
+    /// to the top of the screen does, and that shows the header too.
     func exited(fromTop y: CGFloat) {
         if !isShown, y < 0 { isShown = true }
         if isShown { startLeaving() }
@@ -74,7 +74,7 @@ final class HeaderHover {
     private func left() {
         leaving = nil
         if holdsOpen() { return startLeaving() }
-        if let y = pointer(), y >= 0, y <= zoneHeight { return }
+        if let y = pointer(), isOverHeader(y) { return }
         isShown = false
     }
 }

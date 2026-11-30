@@ -50,8 +50,12 @@ enum SharedMenus {
         }
         if lists {
             entries.append(.divider)
+            let checklist = editor.checklistAction
             for command in FormatCommand.lists {
-                entries.append(MenuEntry(command.name, command.symbol, keys: command.keys, checked: current == command) { [weak editor] in
+                // Checklist says what it will do: over to-dos it ticks them or unticks them.
+                let (name, symbol) = command == .checklist ? (checklist.name, checklist.symbol) : (command.name, command.symbol)
+                let checked = command == .checklist ? false : current == command
+                entries.append(MenuEntry(name, symbol, keys: command.keys, checked: checked) { [weak editor] in
                     editor?.perform(command)
                 })
             }

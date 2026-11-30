@@ -13,6 +13,8 @@ final class CaretContext {
     var hasReminder = false
     /// The caret is in a table typed in as a grid: Table opens the table's menu, and Next Cell shows.
     var isInTable = false
+    /// What Checklist (⌘L) does for the lines the selection touches, for the Format menu to say.
+    var checklist = ChecklistAction.makeTodos
 }
 
 /// What the last press of Bold (or another style) took off, for the next press to put back.
@@ -115,6 +117,8 @@ extension EditorController {
     func updateCaretContext() {
         let inTable = isFocused && activeGrid != nil
         if caretContext.isInTable != inTable { caretContext.isInTable = inTable }
+        let checklist = checklistAction
+        if caretContext.checklist != checklist { caretContext.checklist = checklist }
         #if os(iOS)
         guard isFocused, !isWaitingForText, !isDrawing else { return }
         let context = isInProse ? MarkdownEditing.context(in: markdownState) : MarkdownEditing.Context()

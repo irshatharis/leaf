@@ -75,7 +75,11 @@ struct TodosScrollRequest: Equatable {
 }
 
 /// The keys of the row selected.
-enum TodosKey { case up, down, delete, enter, escape }
+enum TodosKey {
+    case up, down, delete, enter, escape
+    /// Checklist (⌘L): ticks the to-do, or unticks it, as its circle does.
+    case toggle
+}
 
 /// What the table asks To-dos to do.
 struct TodosTableActions {
@@ -125,10 +129,12 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     let workspace: Workspace
     let table = TodosTableView()
     let scrollView = NSScrollView()
-    private var model = TodosTableModel()
+    private(set) var model = TodosTableModel()
     private(set) var actions: TodosTableActions?
     /// The to-dos' rows measured, by id, for the width they were measured at.
     private var layouts: [String: TodoCellLayout] = [:]
+    /// The column's width the rows were last measured for.
+    private var measuredWidth: CGFloat?
     private var header: TodosHosted?
     private var editingHost: (session: TodoEditing, hosted: TodosHosted)?
     private var isScrolledAway = false
@@ -242,17 +248,22 @@ final class TodosTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         }
     }
 
-    /// The table took another width: the to-dos' words wrap anew.
+    /// The table is laid out at another width: the to-dos' words wrap anew. Before it is drawn, and at once: the rows
+    /// were measured before the table had its width as To-dos came up, and showed with gaps that closed as they
+    /// animated to their heights.
     func widthChanged() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.table.numberOfRows > 0 else { return }
-            self.layouts = [:]
-            let all = IndexSet(integersIn: 0..<self.table.numberOfRows)
-            self.table.noteHeightOfRows(withIndexesChanged: all)
-            let shown = self.table.rows(in: self.table.visibleRect)
-            self.table.reloadData(forRowIndexes: IndexSet(integersIn: shown.location..<NSMaxRange(shown)), columnIndexes: [0])
-            self.table.enumerateAvailableRowViews { view, row in self.decorate(view, row: row) }
+        let width = column.width
+        guard width != measuredWidth else { return }
+        measuredWidth = width
+        layouts = [:]
+        guard table.numberOfRows > 0 else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<table.numberOfRows))
         }
+        let shown = table.rows(in: table.visibleRect)
+        table.reloadData(forRowIndexes: IndexSet(integersIn: shown.location..<NSMaxRange(shown)), columnIndexes: [0])
+        table.enumerateAvailableRowViews { view, row in decorate(view, row: row) }
     }
 
     private func scrollToVisible(_ row: Int) {
@@ -617,6 +628,11 @@ final class TodosTableView: NSTableView {
         if controller?.actions?.key(.delete) != true { beep() }
     }
 
+    /// Format › Mark as Done (⌘L), as the note's text has it.
+    @objc func toggleTodo(_ sender: Any?) {
+        if controller?.actions?.key(.toggle) != true { beep() }
+    }
+
     override var acceptsFirstResponder: Bool { true }
 
     override func becomeFirstResponder() -> Bool {
@@ -631,10 +647,9 @@ final class TodosTableView: NSTableView {
         return resigned
     }
 
-    override func setFrameSize(_ newSize: NSSize) {
-        let widthChanged = newSize.width != frame.width
-        super.setFrameSize(newSize)
-        if widthChanged { controller?.widthChanged() }
+    override func layout() {
+        controller?.widthChanged()
+        super.layout()
     }
 
     // MARK: Pressed
@@ -1295,7 +1310,8 @@ final class NewTodoCell: NSView, TodosHoverable {
     }
 }
 
-/// A row that is SwiftUI: the page's header, or the to-do being edited.
+/// A row that is SwiftUI: the page's header, or the to-do being edited. It shows as much of the SwiftUI as the row
+/// has room for while the row grows or shrinks to it, never over the rows around.
 final class TodosHostCell: NSView {
     private let x: CGFloat
     private let width: CGFloat
@@ -1306,6 +1322,7 @@ final class TodosHostCell: NSView {
         self.width = width
         self.bottom = bottom
         super.init(frame: .zero)
+        clipsToBounds = true
         addSubview(view)
     }
 
@@ -1324,23 +1341,43 @@ final class TodosHostCell: NSView {
 final class TodosHosted {
     let controller: NSHostingController<AnyView>
     var sizeChanged: (() -> Void)?
-    private var observation: NSKeyValueObservation?
 
     init(_ view: AnyView) {
-        controller = NSHostingController(rootView: view)
-        controller.sizingOptions = .preferredContentSize
+        controller = NSHostingController(rootView: AnyView(EmptyView()))
+        controller.sizingOptions = []
         controller.safeAreaRegions = []
-        observation = controller.observe(\.preferredContentSize) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.sizeChanged?() }
-        }
+        set(view)
     }
 
+    /// The SwiftUI tells when its height changes. The hosting controller's preferred size changes then too, but it
+    /// tells no observer of it.
     func set(_ view: AnyView) {
-        controller.rootView = view
+        controller.rootView = AnyView(PinnedToTop {
+            view.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [weak self] _ in
+                // Measured again once SwiftUI is done with this update, which the measuring would be part of.
+                DispatchQueue.main.async { self?.sizeChanged?() }
+            }
+        })
     }
 
     func height(for width: CGFloat) -> CGFloat {
-        ceil(controller.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        ceil(controller.sizeThatFits(in: CGSize(width: width, height: 0)).height)
+    }
+}
+
+/// As tall as its row, with what it holds at the top at its own height, however tall the row is: as the line for
+/// notes and the buttons come or go under a to-do, the row grows or shrinks while SwiftUI animates to the new height,
+/// and a hosting view keeps a view taller or shorter than itself in its middle, which moved the words up and down.
+/// Offered no height, it is as tall as what it holds.
+private struct PinnedToTop: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let content = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        let height = proposal.height.flatMap { $0 > 0 && $0.isFinite ? $0 : nil } ?? content.height
+        return CGSize(width: proposal.width ?? content.width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
 
