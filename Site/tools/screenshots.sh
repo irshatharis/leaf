@@ -33,8 +33,8 @@ run() { # appearance: light or dark
 
   # The same start every run: this build's own settings only, never the Leaf you use.
   defaults delete "$id" 2>/dev/null || true
-  local style=(-NSRequiresAquaSystemAppearance YES)
-  [[ $1 == dark ]] && style=(-NSRequiresAquaSystemAppearance NO -AppleInterfaceStyle Dark)
+  local style=(-NotebookAppearance light)
+  [[ $1 == dark ]] && style=(-NotebookAppearance dark)
   open -g -n -a "$app" --args -NotebookLibrary "$vault" -NotebookLibraryName Notes "${style[@]}"
   pid=""
   for _ in {1..40}; do

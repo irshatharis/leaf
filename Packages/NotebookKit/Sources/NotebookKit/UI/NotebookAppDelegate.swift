@@ -8,6 +8,13 @@ public final class NotebookAppDelegate: NSObject, NSApplicationDelegate {
     /// Before a click on a reminder's notification, which can be what started the app, reaches it.
     public func applicationWillFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
+            // `-NotebookAppearance dark` or `light` at launch, for screenshots and the video: AppKit takes
+            // AppleInterfaceStyle only from the system, so an argument cannot make a light Mac's app dark.
+            switch UserDefaults.standard.string(forKey: "NotebookAppearance") {
+            case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+            case "light": NSApp.appearance = NSAppearance(named: .aqua)
+            default: break
+            }
             ReminderNotifications.activate()
             Workspace.shared.followMainWindow()
         }
