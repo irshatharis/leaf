@@ -34,18 +34,14 @@ public enum Theme {
     /// Markdown punctuation shown next to the caret.
     static let faint = NSColor(light: 0xA3A7AF, dark: 0x5A5E66)
 
-    #if os(macOS)
-    /// The accent colour chosen in System Settings, or Notebook's ink blue (`AccentColor`) when it is set to Multicolour.
-    static let accent = NSColor.controlAccentColor
-    #else
-    /// Notebook's ink blue (`AccentColor`), the app's accent colour (the system has no accent of its own to choose on
-    /// iPhone and iPad).
-    static let accent = UIColor(named: "AccentColor") ?? NSColor(light: 0x34508F, dark: 0x93ABE3)
-    #endif
+    /// Leaf green, the `AccentColor` asset: everything Leaf draws itself in its colour (links, ticks, tags, the caret,
+    /// the lit row of ⌘K) keeps it whatever accent is chosen in System Settings, as Things and Bear keep theirs. The
+    /// controls AppKit draws (the sidebar's selection, switches, focus rings) follow System Settings, and take Leaf
+    /// green there too when it is set to Multicolour. The asset is missing only in the package's tests.
+    static let accent = NSColor(named: "AccentColor") ?? .systemGreen
     static let positive = NSColor(light: 0x2F9B67, dark: 0x4CB782)
     static let warning = NSColor(light: 0xB8791C, dark: 0xE5A84B)
     static let red = NSColor(light: 0xD64545, dark: 0xEB6A6A)
-    static let blue = NSColor(light: 0x2F86B5, dark: 0x5AB0D8)
     static let purple = NSColor(light: 0x6E56CF, dark: 0xA08CF2)
 
     static let code = NSColor(light: 0xF5F5F7, dark: 0x262628)
@@ -55,7 +51,6 @@ public enum Theme {
     static let tableStripe = NSColor(light: 0xF4F5F8, dark: 0x2A2A2D)
     /// Behind `==highlighted==` text.
     static let highlight = NSColor(light: 0xFCEFA1, dark: 0x6B5A12)
-    static let searchMark = NSColor(hex: 0xF0B429, alpha: 0.38)
 
 
     // Dropdowns on glass, as Issues draws them: neutral greys, which the glass's own colour shows through, a field a

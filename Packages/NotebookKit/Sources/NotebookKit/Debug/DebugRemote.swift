@@ -700,7 +700,7 @@ enum DebugRemote {
                     let hidden = (item as? FileNode).map { $0.isFolder && workspace?.isHidden($0.url) == true } ?? false
                     var header = ""
                     if let cell = outline.view(atColumn: 0, row: row, makeIfNecessary: false) as? SidebarHeaderCell {
-                        if !cell.hiddenButton.isHidden { header += " [eye\(cell.hiddenButton.contentTintColor == .controlAccentColor ? " on" : "")]" }
+                        if !cell.hiddenButton.isHidden { header += " [eye\(cell.hiddenButton.contentTintColor == Theme.accent ? " on" : "")]" }
                         if !cell.moreButton.isHidden { header += " [•••]" }
                         if !cell.addButton.isHidden { header += " [+]" }
                     }

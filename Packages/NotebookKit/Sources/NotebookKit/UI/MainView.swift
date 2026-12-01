@@ -556,7 +556,7 @@ struct WelcomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 20))
-                    .foregroundStyle(chosen ? Color.accentColor : Color.theme(Theme.textSecondary))
+                    .foregroundStyle(chosen ? Color.theme(Theme.accent) : Color.theme(Theme.textSecondary))
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
@@ -564,7 +564,7 @@ struct WelcomeView: View {
                         if recommended {
                             Text("Recommended")
                                 .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Color.theme(Theme.accent))
                         }
                     }
                     Text(text)
@@ -575,12 +575,12 @@ struct WelcomeView: View {
                 Spacer(minLength: 0)
                 Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16))
-                    .foregroundStyle(chosen ? Color.accentColor : Color.theme(Theme.faint))
+                    .foregroundStyle(chosen ? Color.theme(Theme.accent) : Color.theme(Theme.faint))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 10).fill(chosen ? Color.accentColor.opacity(0.1) : Color.theme(Theme.card)))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? Color.accentColor : Color.theme(Theme.cardBorder), lineWidth: chosen ? 1.5 : 1))
+            .background(RoundedRectangle(cornerRadius: 10).fill(chosen ? Color.theme(Theme.accent).opacity(0.1) : Color.theme(Theme.card)))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? Color.theme(Theme.accent) : Color.theme(Theme.cardBorder), lineWidth: chosen ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)

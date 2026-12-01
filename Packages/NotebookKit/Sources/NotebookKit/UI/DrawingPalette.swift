@@ -90,7 +90,7 @@ struct DrawingPalette: View {
                 .fill(Color(nsColor: shown))
                 .frame(width: 18, height: 18)
                 .padding(2.5)
-                .overlay(Circle().strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2))
+                .overlay(Circle().strokeBorder(selected ? Color.theme(Theme.accent) : .clear, lineWidth: 2))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

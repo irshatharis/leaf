@@ -221,7 +221,7 @@ private struct FileColorList: View {
                 if isChosen {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.theme(Theme.accent))
                 }
             }
         }

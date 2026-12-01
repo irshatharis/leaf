@@ -368,7 +368,7 @@ struct GeneralSettings: View {
                 ForEach(workspace.locations) { location in
                     HStack {
                         Image(systemName: location.path.hasPrefix(Location.iCloudDrivePath) ? "icloud" : "folder")
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.theme(Theme.accent))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(location.name)
                             Text(location.path).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

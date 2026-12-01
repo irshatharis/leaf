@@ -1331,7 +1331,7 @@ final class SidebarHeaderCell: NSTableCellView {
         hiddenButton.imagePosition = .imageOnly
         hiddenButton.image = NSImage(systemSymbolName: "eye", accessibilityDescription: nil)
         hiddenButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
-        hiddenButton.contentTintColor = .controlAccentColor
+        hiddenButton.contentTintColor = Theme.accent
         hiddenButton.toolTip = "Hide Hidden Folders"
         hiddenButton.setAccessibilityLabel("Hide Hidden Folders")
         hiddenButton.target = self
@@ -1574,7 +1574,7 @@ final class SidebarFileCell: NSTableCellView {
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular, scale: .large)
         icon.alphaValue = 1
         icon.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
-        tint = .controlAccentColor
+        tint = Theme.accent
         accessory.image = nil
         isOverdue = false
         self.press = press
@@ -1598,7 +1598,7 @@ final class SidebarFileCell: NSTableCellView {
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular, scale: .large)
         icon.alphaValue = 1
         icon.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
-        tint = .controlAccentColor
+        tint = Theme.accent
         accessory.image = nil
         isOverdue = false
         self.press = press

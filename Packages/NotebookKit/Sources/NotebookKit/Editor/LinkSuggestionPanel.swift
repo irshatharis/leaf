@@ -99,7 +99,7 @@ final class LinkSuggestionPanel {
     }
 }
 
-/// The rows, drawn like menu items: the chosen one filled with the accent colour.
+/// The rows, the chosen one lit as in ⌘K: a soft tint of the accent colour under the text in its own colours.
 private struct SuggestionList: View {
     var model: SuggestionModel
     var pick: (LinkSuggestion) -> Void
@@ -120,20 +120,20 @@ private struct SuggestionList: View {
         HStack(spacing: 7) {
             Image(systemName: icon(item))
                 .font(.system(size: 13))
-                .foregroundStyle(selected ? Color.white : item.kind == .create ? Color.accentColor : Color.secondary)
+                .foregroundStyle(item.kind == .create ? Color.theme(Theme.accent) : Color.secondary)
                 .frame(width: 18)
-            Text(highlighted(item, selected: selected))
+            Text(highlighted(item))
                 .font(.system(size: 13))
                 .lineLimit(1)
             Spacer(minLength: 8)
             Text(item.detail)
                 .font(.system(size: 13))
-                .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
+                .foregroundStyle(Color.secondary)
                 .lineLimit(1)
         }
         .padding(.horizontal, 9)
         .frame(height: LinkSuggestionPanel.rowHeight)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(selected ? Color.accentColor : .clear))
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(selected ? Color.theme(Theme.menuHighlight) : .clear))
     }
 
     private func icon(_ item: LinkSuggestion) -> String {
@@ -146,9 +146,9 @@ private struct SuggestionList: View {
     }
 
     /// The name with the part you typed in bold.
-    private func highlighted(_ item: LinkSuggestion, selected: Bool) -> AttributedString {
+    private func highlighted(_ item: LinkSuggestion) -> AttributedString {
         var text = AttributedString(item.title)
-        text.foregroundColor = selected ? .white : item.kind == .create ? .accentColor : .primary
+        text.foregroundColor = item.kind == .create ? Color.theme(Theme.accent) : .primary
         if item.kind != .create, !model.query.isEmpty, let range = text.range(of: model.query, options: [.caseInsensitive, .diacriticInsensitive]) {
             text[range].font = .system(size: 13, weight: .semibold)
         }

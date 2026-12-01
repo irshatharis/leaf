@@ -951,7 +951,7 @@ private struct TodoGroupPart: ViewModifier {
             .background {
                 UnevenRoundedRectangle(topLeadingRadius: first ? 10 : 0, bottomLeadingRadius: last ? 10 : 0,
                                        bottomTrailingRadius: last ? 10 : 0, topTrailingRadius: first ? 10 : 0)
-                    .fill(Color.accentColor.opacity(isTarget ? 0.1 : 0))
+                    .fill(Color.theme(Theme.accent).opacity(isTarget ? 0.1 : 0))
             }
             .padding(.horizontal, -8)
             .dropDestination(for: String.self) { items, _ in
@@ -976,7 +976,7 @@ private struct NewTodoButton: View {
                     .font(.system(size: TodosView.titleSize))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(isHovered ? Color.accentColor : Color.theme(Theme.textTertiary))
+            .foregroundStyle(isHovered ? Color.theme(Theme.accent) : Color.theme(Theme.textTertiary))
             .padding(.vertical, 9)
             .contentShape(.rect)
         }
@@ -1119,7 +1119,7 @@ struct TodoRowView: View {
             Button { isPicking = true } label: {
                 Image(systemName: "info.circle")
                     .font(.system(size: 14))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.theme(Theme.accent))
             }
             .buttonStyle(.plain)
             .opacity(isHovered || isPicking ? 1 : 0)
@@ -1474,7 +1474,7 @@ struct TodoNoteLink: View {
                 .labelStyle(TodoMetaLabelStyle())
                 .lineLimit(1)
                 .truncationMode(truncation)
-                .foregroundStyle(isHovered ? Color.accentColor : Color.theme(Theme.textTertiary))
+                .foregroundStyle(isHovered ? Color.theme(Theme.accent) : Color.theme(Theme.textTertiary))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(Color.primary.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 5))
@@ -1513,16 +1513,16 @@ struct TodoCircle: View {
         ZStack {
             switch mark {
             case .done, .cancelled:
-                Circle().fill(mark == .done ? Color.accentColor : Color.theme(Theme.faint))
+                Circle().fill(mark == .done ? Color.theme(Theme.accent) : Color.theme(Theme.faint))
                 Image(systemName: mark == .done ? "checkmark" : "xmark")
                     .font(.system(size: side * 0.5, weight: .bold))
                     .foregroundStyle(.white)
             case .inProgress:
-                Circle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+                Circle().strokeBorder(Color.theme(Theme.accent), lineWidth: 1.5)
                 // Its right half filled, as a pie half eaten.
                 Circle()
                     .inset(by: 3)
-                    .fill(Color.accentColor)
+                    .fill(Color.theme(Theme.accent))
                     .mask(alignment: .trailing) { Rectangle().frame(width: side / 2) }
             default:
                 Circle().strokeBorder(Color.theme(Theme.faint), lineWidth: 1.5)
@@ -1583,7 +1583,7 @@ struct TodosFolderChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "folder.fill")
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.theme(Theme.accent))
                 .accessibilityHidden(true)
             Text(name)
                 .lineLimit(1)
@@ -1654,7 +1654,7 @@ struct TodosRowLabel: View {
         Label {
             Text("To-dos")
         } icon: {
-            Image(systemName: "checklist").foregroundStyle(.tint)
+            Image(systemName: "checklist").foregroundStyle(Color.theme(Theme.accent))
         }
         .badge(count)
         .accessibilityLabel(count > 0 ? "To-dos, \(count) due" : "To-dos")

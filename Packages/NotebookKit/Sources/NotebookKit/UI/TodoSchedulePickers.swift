@@ -527,7 +527,7 @@ struct TypedPicker<Below: View>: View {
             HStack(spacing: 10) {
                 Image(systemName: row.symbol)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(row.isDestructive ? Color.red : row.isChecked ? Color.accentColor : Color.theme(Theme.menuTextSecondary))
+                    .foregroundStyle(row.isDestructive ? Color.red : row.isChecked ? Color.theme(Theme.accent) : Color.theme(Theme.menuTextSecondary))
                     .frame(width: 18)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(row.title)
@@ -553,7 +553,7 @@ struct TypedPicker<Below: View>: View {
                 if row.isChecked {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.theme(Theme.accent))
                 } else if row.opensPage {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
@@ -698,7 +698,7 @@ struct TypedPicker<Below: View>: View {
             HStack(spacing: 8) {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.theme(Theme.accent))
                 Text(page.title)
                     .font(.headline)
                     .foregroundStyle(Color.primary)
@@ -719,7 +719,7 @@ struct TypedPicker<Below: View>: View {
             HStack(spacing: 12) {
                 Image(systemName: row.symbol)
                     .font(.body)
-                    .foregroundStyle(row.isDestructive ? AnyShapeStyle(Color.red) : row.isChecked ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(row.isDestructive ? AnyShapeStyle(Color.red) : row.isChecked ? AnyShapeStyle(Color.theme(Theme.accent)) : AnyShapeStyle(.secondary))
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.title)
@@ -744,7 +744,7 @@ struct TypedPicker<Below: View>: View {
                 if row.isChecked {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.theme(Theme.accent))
                 } else if row.opensPage {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -929,12 +929,12 @@ struct MonthGrid: View {
             Text("\(calendar.component(.day, from: day))")
                 .font(.system(size: size, weight: isToday || isSelected ? .semibold : .regular))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? Color.white : isToday ? Color.accentColor : inMonth ? Color.theme(Theme.menuText) : Color.theme(Theme.menuTextTertiary))
+                .foregroundStyle(isSelected ? Color.white : isToday ? Color.theme(Theme.accent) : inMonth ? Color.theme(Theme.menuText) : Color.theme(Theme.menuTextTertiary))
                 .opacity(inMonth || isSelected ? 1 : 0.6)
                 .frame(maxWidth: .infinity)
                 .frame(height: cell)
                 .background {
-                    if isSelected { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.accentColor) }
+                    if isSelected { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.theme(Theme.accent)) }
                 }
                 .contentShape(.rect)
         }
