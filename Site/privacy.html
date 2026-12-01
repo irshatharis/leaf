@@ -34,7 +34,7 @@
   <p>The folders you opened, the files you opened last and your settings are kept in Leaf's preferences on your Mac.</p>
 
   <h3>Earlier versions of your notes</h3>
-  <p>As you write, Leaf keeps plain copies of a note's text for a year, so you can go back to one. They are in <code>~/Library/Application Support/com.irshath.Leaf</code> on your Mac.</p>
+  <p>As you write, Leaf keeps plain copies of a note's text for a year, so you can go back to one. They are in <code>~/Library/Application Support/com.irshath.Leaf</code> on your Mac, with any text Leaf couldn't write to a note, kept so you can copy it.</p>
 
   <h3>To-dos without a note</h3>
   <p>To-dos you add in To-dos without a note are a plain Markdown checklist in the same folder, until you move them into a note.</p>
@@ -43,10 +43,10 @@
   <p>Leaf keeps an index of your notes' names and text in its caches, so search is ready when it opens. It is built on your Mac from your files and never leaves it.</p>
 
   <h3>Reminders, dates and places</h3>
-  <p>A to-do's date, time or place is written into the note after its words, a place as a link to Apple Maps. Reminders of notes are kept in Leaf's preferences. macOS shows their notifications, and Leaf asks whether it may send them when you set the first one. When you use Current Location for a place, Leaf asks macOS where you are once to name it, and keeps only the place you chose. The places you chose last, and Home and Work once you set them, are kept in Leaf's preferences. Choosing Home or Work from Contacts opens Apple's contact picker, and Leaf sees only the address you pick.</p>
+  <p>A to-do's date, time or place is written into the note after its words, a place as a link to Apple Maps. Reminders of notes are kept in Leaf's preferences. macOS shows their notifications, and Leaf asks whether it may send them when you set the first one. When you use Current Location for a place, Leaf asks macOS where you are once to name it, and keeps only the place you chose. The places you chose last, and Home and Work once you set them, are kept in Leaf's preferences.</p>
 
   <h2>What is sent, and to whom</h2>
-  <p>Nothing of yours, with one exception you start. When you search for a place for a reminder or a to-do, Leaf asks Apple Maps with the words you type, as the Maps app does. Leaf has no other code that connects to the internet. Pictures in notes that point to a web address are not downloaded.</p>
+  <p>Nothing of yours, with one exception you start. When you search for a place for a reminder or a to-do, Leaf asks Apple Maps with the words you type, as the Maps app does. Current Location asks it for the address of where you are, and the small map of a chosen place loads from it. Leaf has no other code that connects to the internet. Pictures in notes that point to a web address are not downloaded.</p>
   <p>When you click a web link in a note, your browser opens it. If your notes are in iCloud Drive, Apple syncs them as it syncs every other file there, under <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.</p>
 
   <h2>Removing it all</h2>
@@ -58,7 +58,7 @@
 
 <footer>
   <div class="row">
-    <span>Leaf 1.3.0</span>
+    <span>Leaf 1.0</span>
     <nav><a href="/">Home</a><a href="/download">Install guide</a><a href="https://www.gnu.org/licenses/gpl-3.0.html">License</a></nav>
   </div>
   <p>Leaf is a fork of <a href="https://github.com/lukaskaibel/notebook">Notebook</a> by Lukas Kaibel, licensed under the GNU GPL version 3.</p>
