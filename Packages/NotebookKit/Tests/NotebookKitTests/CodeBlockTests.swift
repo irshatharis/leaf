@@ -81,9 +81,9 @@ final class CodeBlockTests: XCTestCase {
         XCTAssertEqual(h.editor.layoutManager.copyButtonBlock, h.range(of: "```swift").location, "the language label makes way")
         h.snapshot("code-copy-button")
 
-        NSPasteboard.general.clearContents()
+        appPasteboard.clearContents()
         button.performClick(nil)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "let a = 1\n\nprint(a)", "the code without its fences")
+        XCTAssertEqual(appPasteboard.string(forType: .string), "let a = 1\n\nprint(a)", "the code without its fences")
         XCTAssertEqual(h.text, code, "copying leaves the note alone")
 
         h.editor.updateCopyButton(at: h.point(of: h.range(of: "After").location))
@@ -130,9 +130,9 @@ final class CodeBlockTests: XCTestCase {
         XCTAssertEqual(entries.first?.title, "Copy Code", "the glass menu has it first too")
         let item = try XCTUnwrap(menu.items.first)
         XCTAssertEqual(item.title, "Copy Code")
-        NSPasteboard.general.clearContents()
+        appPasteboard.clearContents()
         h.textView.copyCodeBlock(item)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "let a = 1\n\nprint(a)")
+        XCTAssertEqual(appPasteboard.string(forType: .string), "let a = 1\n\nprint(a)")
 
         let outside = h.textView.convert(h.point(of: h.range(of: "After").location), to: nil)
         let plain = try XCTUnwrap(NSEvent.mouseEvent(with: .otherMouseDown, location: outside, modifierFlags: [], timestamp: 0,

@@ -43,8 +43,6 @@ final class CopyFileTests: XCTestCase {
         UserDefaults.standard.set("Notes", forKey: "NotebookLibraryName")
         // A note that couldn't be written is kept here, never among another test's.
         UnsavedNotes.keep(in: outside.appendingPathComponent("Unsaved Notes"))
-        // Copying in the app goes to a pasteboard of the test's own, never the clipboard of whoever runs the tests.
-        UserDefaults.standard.set("notebook-copy-test-\(UUID().uuidString)", forKey: "NotebookPasteboard")
         UserDefaults.standard.removeObject(forKey: "expandedFolders")
         UserDefaults.standard.removeObject(forKey: "collapsedSections")
     }
@@ -56,7 +54,7 @@ final class CopyFileTests: XCTestCase {
         workspace?.note?.close()
         await NoteDocument.allWritten()
         workspace = nil
-        for key in ["NotebookLibrary", "NotebookLibraryName", "NotebookPasteboard", "expandedFolders", "collapsedSections"] {
+        for key in ["NotebookLibrary", "NotebookLibraryName", "expandedFolders", "collapsedSections"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         window?.close()

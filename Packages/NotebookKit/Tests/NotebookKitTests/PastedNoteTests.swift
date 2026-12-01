@@ -7,13 +7,7 @@ import XCTest
 @MainActor
 final class PastedNoteTests: XCTestCase {
     override func setUp() {
-        // Pasting in the tests goes through a pasteboard of their own, never the clipboard of whoever runs them.
-        UserDefaults.standard.set("notebook-paste-test-\(UUID().uuidString)", forKey: "NotebookPasteboard")
         appPasteboard.clearContents()
-    }
-
-    override func tearDown() {
-        UserDefaults.standard.removeObject(forKey: "NotebookPasteboard")
     }
 
     private func copy(_ string: String) {

@@ -1,4 +1,5 @@
 #import "NotebookTestSupport.h"
+#import <AppKit/AppKit.h>
 #import <errno.h>
 #import <objc/runtime.h>
 #import <signal.h>
@@ -10,10 +11,16 @@
 // standard settings are a suite of the run's own, kept in a folder of its own, which the app's code, AppKit and the
 // tests all read through `UserDefaults.standard`. It starts empty, sees the arguments and the global settings as the
 // standard settings do, and goes with the folder when the run ends.
+//
+// The same goes for the pasteboard: copying and pasting in the tests go through `appPasteboard`, the general
+// pasteboard unless the settings name another, which every run and whoever runs the tests share. A test copied
+// something, another run copied over it, and the paste brought the other run's text. So the run's settings name a
+// pasteboard of the run's own, released as the run ends.
 
 static NSURL *runFolder;
 static NSString *settingsPath;
 static NSUserDefaults *settings;
+static NSString *pasteboardName;
 
 NSURL *NotebookTestRunFolder(void) {
     return runFolder;
@@ -23,6 +30,7 @@ static NSString *const prefix = @"notebook-test-run-";
 
 static void removeRunFolder(void) {
     [settings removePersistentDomainForName:settingsPath];
+    [[NSPasteboard pasteboardWithName:pasteboardName] releaseGlobally];
     [NSFileManager.defaultManager removeItemAtURL:runFolder error:nil];
 }
 
@@ -50,6 +58,8 @@ static void removeFoldersOfEndedRuns(void) {
     settingsPath = [runFolder URLByAppendingPathComponent:@"Settings"].path;
     settings = [[NSUserDefaults alloc] initWithSuiteName:settingsPath];
     NSAssert(settings != nil, @"no settings of the test run's own");
+    pasteboardName = name;
+    [settings setObject:pasteboardName forKey:@"NotebookPasteboard"];
     Method standard = class_getClassMethod(self, @selector(standardUserDefaults));
     method_setImplementation(standard, imp_implementationWithBlock(^NSUserDefaults *(id _) { return settings; }));
     atexit(removeRunFolder);

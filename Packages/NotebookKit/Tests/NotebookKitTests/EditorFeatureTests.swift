@@ -105,7 +105,7 @@ final class EditorFeatureTests: XCTestCase {
         let h = EditorHarness(note)
         h.select(h.range(of: "Packing"))
         h.textView.copy(nil)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "## Packing")
+        XCTAssertEqual(appPasteboard.string(forType: .string), "## Packing")
     }
 
     // MARK: - Links

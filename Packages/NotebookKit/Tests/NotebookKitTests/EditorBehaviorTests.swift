@@ -184,7 +184,7 @@ final class EditorBehaviorTests: XCTestCase {
         let h = EditorHarness("keep **this** word")
         h.select(h.range(of: "this"))
         h.textView.copy(nil)
-        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "**this**")
+        XCTAssertEqual(appPasteboard.string(forType: .string), "**this**")
     }
 
     // MARK: - Lists
