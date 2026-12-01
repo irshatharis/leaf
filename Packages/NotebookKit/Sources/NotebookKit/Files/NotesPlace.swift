@@ -53,7 +53,7 @@ public enum NotesPlace: Hashable, Sendable, CaseIterable {
         - **⌘N** starts a new note. **⇧⌘D** opens today’s daily note.
         - **⌘P** goes to any note, **⌥⌘F** searches inside them, and **⌘K** runs any command.
         - **⌘L** makes a line a to-do, and ticks it off. Tag it, as in #home, and **⇧⌘R** shows every to-do by tag.
-        - **leaf** in Terminal opens a note here: `leaf ideas.md`.
+        - **Leaf › Install Command Line Tool…** sets up `leaf`, and `leaf ideas.md` in Terminal opens a note here.
 
         - [ ] Tick this off with ⌘L #leaf
 
