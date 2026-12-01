@@ -8,6 +8,8 @@ export default {
     if (response.status !== 200) return response;
     const headers = new Headers(response.headers);
     headers.set("Accept-Ranges", "bytes");
+    // The asset store has no type for .dmg and sends application/octet-stream.
+    if (new URL(request.url).pathname.endsWith(".dmg")) headers.set("Content-Type", "application/x-apple-diskimage");
     if (!range) return new Response(response.body, { status: 200, headers });
 
     const body = await response.arrayBuffer();

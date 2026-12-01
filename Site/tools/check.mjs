@@ -66,7 +66,9 @@ for (const page of ["/", "/download", "/privacy"]) {
       await tab.setViewport(viewport);
       await tab.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
       const problems = [];
-      tab.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+      // The irshath.com zone injects Cloudflare Web Analytics into every host (its free plan allows no exclusion rule);
+      // the site's CSP blocks it on purpose so the "no analytics" promise holds.
+      tab.on("console", (m) => { if (m.type() === "error" && !m.text().includes("static.cloudflareinsights.com")) problems.push(m.text()); });
       tab.on("pageerror", (e) => problems.push(String(e)));
       let firstLoad = 0;
       const network = await tab.createCDPSession();
