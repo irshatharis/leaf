@@ -45,7 +45,6 @@ public enum Theme {
     static let positive = NSColor(light: 0x2F9B67, dark: 0x4CB782)
     static let warning = NSColor(light: 0xB8791C, dark: 0xE5A84B)
     static let red = NSColor(light: 0xD64545, dark: 0xEB6A6A)
-    static let blue = NSColor(light: 0x2F86B5, dark: 0x5AB0D8)
     static let purple = NSColor(light: 0x6E56CF, dark: 0xA08CF2)
 
     static let code = NSColor(light: 0xF5F5F7, dark: 0x262628)
@@ -55,7 +54,6 @@ public enum Theme {
     static let tableStripe = NSColor(light: 0xF4F5F8, dark: 0x2A2A2D)
     /// Behind `==highlighted==` text.
     static let highlight = NSColor(light: 0xFCEFA1, dark: 0x6B5A12)
-    static let searchMark = NSColor(hex: 0xF0B429, alpha: 0.38)
 
 
     // Dropdowns on glass, as Issues draws them: neutral greys, which the glass's own colour shows through, a field a
