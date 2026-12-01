@@ -160,7 +160,7 @@ final class TodoList {
         added?.todo = changed ?? old
         patches.removeAll(where: isThis)
         patches.append(Patch(url: todo.url, source: todo.source, line: old.line, modified: items[index].modified,
-                             todo: changed, until: .now.addingTimeInterval(10), added: changed == nil ? nil : added))
+                             todo: changed, until: .now.addingTimeInterval(10), added: added))
         show()
     }
 
@@ -195,9 +195,13 @@ final class TodoList {
         patches.removeAll { patch in
             if patch.until < .now { return true }
             // One just added goes once a reading has it as it is now: a reading begun before its line was written is
-            // of a note changed since, without it.
+            // of a note changed since, without it. Deleted before its note was read, it goes once a reading no longer
+            // has it: one begun before the deletion has it, with a date its note never had while it was shown.
             if let added = patch.added {
-                guard read, let todo = patch.todo else { return false }
+                guard read else { return false }
+                guard let todo = patch.todo else {
+                    return !items.contains { FileNode.samePath($0.url, added.url) && $0.todo.source == patch.source && $0.todo.line == patch.line }
+                }
                 return items.contains { FileNode.samePath($0.url, added.url) && $0.todo.source == todo.source }
             }
             // Read again since the change: the note says what it says now.
