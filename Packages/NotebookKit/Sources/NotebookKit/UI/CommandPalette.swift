@@ -56,7 +56,6 @@ struct CommandPalette: View {
     /// the choice from the arrow keys.
     @State private var pointer: CGPoint?
     @FocusState private var focused: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     private var search: SearchSession { workspace.paletteSearch }
 
@@ -264,14 +263,9 @@ struct CommandPalette: View {
         .padding(.horizontal, 12)
         .padding(.vertical, row.snippet == nil ? 0 : 8)
         .frame(minHeight: 38)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isSelected ? highlight : .clear))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isSelected ? Color.theme(Theme.menuHighlight) : .clear))
         .padding(.horizontal, 8)
         .contentShape(Rectangle())
-    }
-
-    /// The row under the arrow keys: a soft tint of the accent colour, as in Issues.
-    private var highlight: Color {
-        Color.theme(Theme.accent).opacity(colorScheme == .dark ? 0.24 : 0.14)
     }
 
     /// The words searched for, in the colour of the text.
