@@ -2,6 +2,7 @@
   "name": "leaf-site",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "leaf.irshath.com", "custom_domain": true }],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

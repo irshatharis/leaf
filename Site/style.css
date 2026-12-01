@@ -265,3 +265,4 @@ footer p { margin: 0.4em 0 0; }
   .moment { padding-top: 88px; }
   .film { border-radius: 10px; }
 }
+code.sha { word-break: break-all; }

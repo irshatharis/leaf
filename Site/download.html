@@ -28,7 +28,7 @@
 
   <div class="cta" style="align-items:flex-start">
     <a class="button" href="/downloads/Leaf.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>Download Leaf.dmg</a>
-    <span class="meta">Version 1.0 · about 10 MB · <span data-confirm="checksum">SHA-256 published with the release</span></span>
+    <span class="meta">Version 1.0 · 8.7 MB · SHA-256 <code class="sha">d6cbf404bc0326da8905937ab639e3fc34ddcc62fd9752198e793f05a45f3697</code></span>
   </div>
 
   <h2 id="install">1. Move Leaf to Applications</h2>
@@ -40,10 +40,10 @@
 
   <h2 id="first-open">2. Open it the first time</h2>
   <p>Leaf isn't notarized by Apple yet, so macOS stops it the first time it opens. You allow it once, and after that it opens like any other app.</p>
-  <ol class="steps" data-confirm="gatekeeper-wording">
-    <li>Open Leaf from Applications. macOS says it could not verify that Leaf is free of malware. Click <strong>Done</strong>.</li>
+  <ol class="steps">
+    <li>Open Leaf from Applications. macOS shows <strong>“Leaf” Not Opened</strong> and says Apple could not verify it is free of malware. Click <strong>Done</strong>. Don’t press Return: the highlighted button is Move to Trash.</li>
     <li>Open <strong>System Settings</strong> and choose <strong>Privacy &amp; Security</strong>.</li>
-    <li>Scroll down to <strong>Security</strong>. Next to the line saying Leaf was blocked, click <strong>Open Anyway</strong>.</li>
+    <li>Scroll down to <strong>Security</strong>. Next to <strong>“Leaf” was blocked to protect your Mac</strong>, click <strong>Open Anyway</strong>.</li>
     <li>Confirm with Touch ID or your password. If macOS asks once more, click <strong>Open Anyway</strong>.</li>
   </ol>
   <p>If you use the Terminal, this does the same in one step. It removes the quarantine flag macOS puts on downloaded apps.</p>
@@ -51,16 +51,15 @@
 
   <h2 id="notes">3. Choose where your notes live</h2>
   <p>The first time Leaf opens, it asks where to keep your notes.</p>
-  <ul data-confirm="onboarding-labels">
-    <li><strong>iCloud Drive</strong>, recommended. Apple syncs the folder to your other Macs, and to the Files app on iPhone and iPad.</li>
-    <li><strong>On this Mac</strong>. The notes stay on this Mac only.</li>
-    <li><strong>A folder you already have</strong>, such as an Obsidian vault or a folder of Markdown files. Leaf works on the files in place.</li>
+  <ul>
+    <li><strong>iCloud Drive</strong>, recommended. Leaf makes a Leaf folder in iCloud Drive, and Apple syncs it to your other Macs and to the Files app on iPhone and iPad.</li>
+    <li><strong>On This Mac</strong>, a Leaf folder in Documents. The notes stay on this Mac only.</li>
+    <li><strong>Choose a Folder</strong>, a folder you already have, such as an Obsidian vault or a folder of Markdown files. Leaf works on the files in place.</li>
   </ul>
   <p>Each note is a Markdown file in that folder. To add another folder later, choose File, Open Folder. Each folder shows in the sidebar.</p>
 
   <h2 id="cli">4. Add the <code>leaf</code> command</h2>
-  <p data-confirm="cli-install">To open notes from the Terminal, choose Leaf, Install Command Line Tool. It puts <code>leaf</code> in <code>~/.local/bin</code>. If that folder isn't on your <code>PATH</code> yet, add this line to <code>~/.zshrc</code>:</p>
-<pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
+  <p>To open notes from the Terminal, choose <strong>Leaf › Install Command Line Tool…</strong>. It puts <code>leaf</code> in <code>/usr/local/bin</code>, which every shell already searches, and macOS asks for your password once to write there.</p>
   <p>Then try it:</p>
 <pre><code><span class="c"># open a note, made if missing</span>
 leaf notes/today.md
@@ -76,7 +75,7 @@ leaf --help</code></pre>
   <h2 id="uninstall">Uninstalling</h2>
   <ol class="steps">
     <li>Quit Leaf and drag it from Applications to the Trash.</li>
-    <li data-confirm="cli-install">If you added the <code>leaf</code> command, remove it with <code>rm ~/.local/bin/leaf</code>.</li>
+    <li>If you added the <code>leaf</code> command, remove it with <code>sudo rm /usr/local/bin/leaf</code>.</li>
     <li>To remove Leaf's settings and caches too, run the lines below.</li>
   </ol>
 <pre><code>rm -rf ~/Library/Application\ Support/com.irshath.Leaf
