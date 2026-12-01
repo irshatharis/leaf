@@ -761,12 +761,12 @@ final class TodosRowView: NSTableRowView {
             var shape = around
             if !panel.first { shape.origin.y -= 10; shape.size.height += 10 }
             if !panel.last { shape.size.height += 10 }
-            NSColor.controlAccentColor.withAlphaComponent(0.1).setFill()
+            Theme.accent.withAlphaComponent(0.1).setFill()
             NSBezierPath(roundedRect: shape, xRadius: 10, yRadius: 10).fill()
             NSGraphicsContext.restoreGraphicsState()
         }
         if isSelectedRow {
-            (isFocused ? NSColor.controlAccentColor.withAlphaComponent(0.16) : NSColor.labelColor.withAlphaComponent(0.07)).setFill()
+            (isFocused ? Theme.accent.withAlphaComponent(0.16) : NSColor.labelColor.withAlphaComponent(0.07)).setFill()
             NSBezierPath(roundedRect: around.insetBy(dx: 0, dy: 0).divided(atDistance: hasDivider ? Self.divider : 0, from: .maxYEdge).remainder,
                          xRadius: 8, yRadius: 8).fill()
         }
@@ -863,7 +863,7 @@ final class TodoCell: NSView, TodosHoverable {
         for line in layout.circles { TodoCircleView.draw(line.mark, in: line.frame.offsetBy(dx: x, dy: 0)) }
         for symbol in layout.symbols { TodoSymbols.draw(symbol.image, in: symbol.frame.offsetBy(dx: x, dy: 0), color: symbol.color) }
         if let link = layout.link {
-            let color = isLinkHovered ? NSColor.controlAccentColor : Theme.textTertiary
+            let color = isLinkHovered ? Theme.accent : Theme.textTertiary
             if isLinkHovered {
                 NSColor.labelColor.withAlphaComponent(0.07).setFill()
                 NSBezierPath(roundedRect: link.hover.offsetBy(dx: x, dy: 0), xRadius: 5, yRadius: 5).fill()
@@ -873,7 +873,7 @@ final class TodoCell: NSView, TodosHoverable {
                 .draw(with: link.text.offsetBy(dx: x, dy: 0), options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine])
         }
         if isHovered, let info = TodoSymbols.image("info.circle", size: 14) {
-            TodoSymbols.draw(info, in: layout.info.offsetBy(dx: x, dy: 0), color: .controlAccentColor)
+            TodoSymbols.draw(info, in: layout.info.offsetBy(dx: x, dy: 0), color: Theme.accent)
         }
     }
 }
@@ -1100,7 +1100,7 @@ enum TodoTagChip {
         let lineHeight = TodoCellLayout.lineHeight(font)
         let width = ceil(TodoCellLayout.text(name, font, .black).size().width) + 12
         let image = NSImage(size: CGSize(width: width, height: lineHeight + 2), flipped: false) { rect in
-            let color = dim ? Theme.textTertiary : NSColor.controlAccentColor
+            let color = dim ? Theme.textTertiary : Theme.accent
             let isDark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             color.withAlphaComponent(dim ? 0.08 : isDark ? 0.18 : 0.1).setFill()
             NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
@@ -1183,15 +1183,15 @@ final class TodoCircleView: NSView {
         ring.lineWidth = 1.5
         switch mark {
         case .done, .cancelled:
-            (mark == .done ? NSColor.controlAccentColor : Theme.faint).setFill()
+            (mark == .done ? Theme.accent : Theme.faint).setFill()
             NSBezierPath(ovalIn: rect).fill()
             drawSymbol(mark == .done ? "checkmark" : "xmark", side * 0.5, .bold, .white, in: rect)
         case .inProgress:
-            NSColor.controlAccentColor.setStroke()
+            Theme.accent.setStroke()
             ring.stroke()
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: CGRect(x: rect.midX, y: rect.minY, width: side / 2, height: side)).setClip()
-            NSColor.controlAccentColor.setFill()
+            Theme.accent.setFill()
             NSBezierPath(ovalIn: rect.insetBy(dx: 3, dy: 3)).fill()
             NSGraphicsContext.restoreGraphicsState()
         default:
@@ -1298,7 +1298,7 @@ final class NewTodoCell: NSView, TodosHoverable {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let color = isHovered ? NSColor.controlAccentColor : Theme.textTertiary
+        let color = isHovered ? Theme.accent : Theme.textTertiary
         let words = TodoCellLayout.text("New To-do", TodoCellLayout.titleFont, color)
         let lineHeight = TodoCellLayout.lineHeight(TodoCellLayout.titleFont)
         words.draw(at: CGPoint(x: x + TodoCircle.side + 10, y: 9))

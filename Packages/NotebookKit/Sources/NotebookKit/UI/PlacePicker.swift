@@ -122,7 +122,7 @@ struct PlacePicker: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.theme(Theme.accent))
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).foregroundStyle(Color.primary).lineLimit(1)
@@ -175,8 +175,8 @@ struct PlaceMap: View {
     var body: some View {
         Map(initialPosition: .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: TodoPlace.radius * 5, longitudinalMeters: TodoPlace.radius * 5)), interactionModes: []) {
             MapCircle(center: coordinate, radius: TodoPlace.radius)
-                .foregroundStyle(Color.accentColor.opacity(0.18))
-                .stroke(Color.accentColor, lineWidth: 1.5)
+                .foregroundStyle(Color.theme(Theme.accent).opacity(0.18))
+                .stroke(Color.theme(Theme.accent), lineWidth: 1.5)
             Marker("", coordinate: coordinate)
         }
         .mapControlVisibility(.hidden)

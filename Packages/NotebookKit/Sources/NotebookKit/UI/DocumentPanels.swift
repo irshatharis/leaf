@@ -127,7 +127,7 @@ struct ReminderRow: View {
                     .foregroundStyle(reminder == nil ? Color.secondary : Color.primary)
             } icon: {
                 Image(systemName: reminder == nil ? "bell" : "bell.fill")
-                    .foregroundStyle(reminder.map { $0.isOverdue ? Color.red : Color.accentColor } ?? Color.secondary)
+                    .foregroundStyle(reminder.map { $0.isOverdue ? Color.red : Color.theme(Theme.accent) } ?? Color.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)

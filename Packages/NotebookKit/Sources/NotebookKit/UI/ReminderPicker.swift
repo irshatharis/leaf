@@ -241,7 +241,7 @@ struct ReminderForm: View {
             .background {
                 if isLit {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.accentColor.opacity(0.22))
+                        .fill(Color.theme(Theme.accent).opacity(0.22))
                         .padding(.horizontal, -6)
                         .padding(.vertical, -5)
                 }
@@ -250,7 +250,7 @@ struct ReminderForm: View {
         }
         .buttonStyle(.plain)
         #if os(iOS)
-        .listRowBackground(isLit ? Color.accentColor.opacity(0.18) : nil)
+        .listRowBackground(isLit ? Color.theme(Theme.accent).opacity(0.18) : nil)
         #endif
         .accessibilityAddTraits(isLit ? .isSelected : [])
     }

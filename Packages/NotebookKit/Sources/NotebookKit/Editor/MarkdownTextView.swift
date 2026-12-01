@@ -389,7 +389,7 @@ final class MarkdownTextView: NSTextView {
 
 /// The caret that shows where a drag over the note drops, drawn as the note's own caret is.
 final class DropCaretView: NSView {
-    var color: NSColor = .controlAccentColor {
+    var color: NSColor = Theme.accent {
         didSet { if color != oldValue { needsDisplay = true } }
     }
 

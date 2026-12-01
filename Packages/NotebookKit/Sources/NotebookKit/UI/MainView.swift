@@ -543,7 +543,7 @@ struct WelcomeView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 22))
-                .foregroundStyle(.tint)
+                .foregroundStyle(Color.theme(Theme.accent))
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)

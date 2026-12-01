@@ -120,7 +120,7 @@ private struct SuggestionList: View {
         HStack(spacing: 7) {
             Image(systemName: icon(item))
                 .font(.system(size: 13))
-                .foregroundStyle(selected ? Color.white : item.kind == .create ? Color.accentColor : Color.secondary)
+                .foregroundStyle(selected ? Color.white : item.kind == .create ? Color.theme(Theme.accent) : Color.secondary)
                 .frame(width: 18)
             Text(highlighted(item, selected: selected))
                 .font(.system(size: 13))
@@ -133,7 +133,7 @@ private struct SuggestionList: View {
         }
         .padding(.horizontal, 9)
         .frame(height: LinkSuggestionPanel.rowHeight)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(selected ? Color.accentColor : .clear))
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(selected ? Color.theme(Theme.accent) : .clear))
     }
 
     private func icon(_ item: LinkSuggestion) -> String {
@@ -148,7 +148,7 @@ private struct SuggestionList: View {
     /// The name with the part you typed in bold.
     private func highlighted(_ item: LinkSuggestion, selected: Bool) -> AttributedString {
         var text = AttributedString(item.title)
-        text.foregroundColor = selected ? .white : item.kind == .create ? .accentColor : .primary
+        text.foregroundColor = selected ? .white : item.kind == .create ? Color.theme(Theme.accent) : .primary
         if item.kind != .create, !model.query.isEmpty, let range = text.range(of: model.query, options: [.caseInsensitive, .diacriticInsensitive]) {
             text[range].font = .system(size: 13, weight: .semibold)
         }

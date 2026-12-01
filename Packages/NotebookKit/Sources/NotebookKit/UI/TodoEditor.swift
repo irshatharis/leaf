@@ -260,13 +260,13 @@ struct TodoEditBar: View {
         let schedule = editing.schedule
         HStack(spacing: 6) {
             chip(.day, "Date", value: schedule.due.map { ReminderText.day($0.date()) }, symbol: "calendar",
-                 tint: schedule.due?.isOverdue() == true ? .red : .accentColor) {
+                 tint: schedule.due?.isOverdue() == true ? .red : .theme(Theme.accent)) {
                 editing.setDue(nil)
             } content: {
                 TodoDatePicker(due: schedule.due, pick: editing.setDue) { picking = nil }
             }
             chip(.time, "Time", value: schedule.due.flatMap { $0.hasTime ? $0.date().formatted(date: .omitted, time: .shortened) : nil },
-                 symbol: "clock.fill", tint: schedule.due?.isOverdue() == true ? .red : .accentColor) {
+                 symbol: "clock.fill", tint: schedule.due?.isOverdue() == true ? .red : .theme(Theme.accent)) {
                 editing.setDue(schedule.due?.at(hour: nil, minute: nil))
             } content: {
                 TodoTimePicker(due: schedule.due, pick: editing.setDue) { picking = nil }
@@ -308,7 +308,7 @@ struct TodoEditBar: View {
         #endif
     }
 
-    private func chip<Content: View>(_ kind: Picking, _ name: String, value: String?, symbol: String, tint: Color = .accentColor,
+    private func chip<Content: View>(_ kind: Picking, _ name: String, value: String?, symbol: String, tint: Color = .theme(Theme.accent),
                                      clear: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) -> some View {
         TodoChip(symbol: symbol, title: (value == nil ? "Add " : "Change ") + name, value: value, tint: tint, isOpen: picking == kind,
                  clearTitle: "Remove " + name, clear: clear) {
@@ -330,7 +330,7 @@ struct TodoChip: View {
     /// What a click does, for the pointer resting on it and for VoiceOver: "Add Date", "Change Date".
     let title: String
     var value: String?
-    var tint: Color = .accentColor
+    var tint: Color = .theme(Theme.accent)
     var isOpen = false
     var clearTitle = ""
     var clear: (() -> Void)?
