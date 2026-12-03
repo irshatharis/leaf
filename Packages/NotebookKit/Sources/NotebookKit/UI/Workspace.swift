@@ -925,14 +925,12 @@ public final class Workspace: NSObject {
 
     // MARK: - Opening
 
-    /// Opens what search found: a file, or a note or PDF at the words, heading or picture found in it.
+    /// Opens what search found: a file, or a note or PDF at the words, or heading found in it.
     func open(_ result: SearchResult) {
         switch result {
         case .file(let url): open(url)
         case .text(let url, let words, let page): open(url, at: .words(words), page: page)
         case .heading(let url, let title): open(url, at: .heading(title))
-        case .picture(let url, let asset):
-            if let asset { open(url, at: .asset(asset)) } else { open(url) }
         case .newNote(let title): newNote(title: title)
         }
     }

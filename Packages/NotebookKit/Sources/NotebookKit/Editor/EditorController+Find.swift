@@ -9,8 +9,6 @@ public enum NotePlace: Equatable, Sendable {
     /// The words searched for: all of them together if they are, else the first that is there.
     case words(String)
     case heading(String)
-    /// A picture or drawing from the note's `.assets` folder, by its name there.
-    case asset(String)
     /// A to-do: its line then, and what it said, to find it after the note changed.
     case todo(line: Int, source: String)
     /// The end of a line, by its number: where a new daily note's template leaves room to write.
@@ -38,15 +36,6 @@ extension EditorController {
             var end = line.upperBound
             while end > line.location, nsText.character(at: end - 1) == 10 { end -= 1 }
             setSelection(NSRange(location: end, length: 0))
-        case .asset(let name):
-            let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? name
-            guard let reference = [".assets/" + encoded, ".assets/" + name].lazy.map({ self.nsText.range(of: $0) }).first(where: { $0.location != NSNotFound }) else { return false }
-            // The whole picture: from the start of its Markdown to the end of the line it is on.
-            let line = nsText.lineRange(for: reference)
-            let start = nsText.range(of: "![", options: .backwards, range: NSRange(location: line.location, length: reference.location - line.location)).location
-            let from = start == NSNotFound ? reference.location : start
-            let close = nsText.range(of: ")", range: NSRange(location: reference.upperBound, length: line.upperBound - reference.upperBound))
-            reveal(NSRange(location: from, length: (close.location == NSNotFound ? reference.upperBound : close.upperBound) - from))
         case .todo(let line, let source):
             guard let index = todoLine(source, near: line) else { return reveal(.words(source)) }
             reveal(NSRange(location: todoWordsEnd(line: index), length: 0))

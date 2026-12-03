@@ -12,20 +12,18 @@ enum SearchResult: Hashable, Sendable {
     case text(URL, words: String, page: Int?)
     /// A note at one of its headings.
     case heading(URL, title: String)
-    /// Text read in a picture: the picture, or the note that shows it (`asset` is its name in `.assets`).
-    case picture(URL, asset: String?)
     case newNote(String)
 
     /// The file it opens, for a new note none.
     var url: URL? {
         switch self {
-        case .file(let url), .text(let url, _, _), .heading(let url, _), .picture(let url, _): url
+        case .file(let url), .text(let url, _, _), .heading(let url, _): url
         case .newNote: nil
         }
     }
 }
 
-/// One result: a file or folder found by its name, a heading, words in a note, PDF or picture, or a new note with the
+/// One result: a file or folder found by its name, a heading, words in a note or PDF, or a new note with the
 /// name searched for.
 struct SearchItem: Identifiable, Hashable {
     var result: SearchResult
@@ -56,8 +54,8 @@ struct SearchItem: Identifiable, Hashable {
     var emoji: String? { symbol == nil ? folderIcon?.emoji : nil }
 }
 
-/// The results in their sections: Recent, Files, Folders, Headings, In Notes and PDFs, In Pictures and Drawings,
-/// Similar Names, and New Note. The Mac's search field shows them in its suggestions menu, ⌘K in its list, iPhone and iPad in a list.
+/// The results in their sections: Recent, Files, Folders, Headings, In Notes and PDFs, Similar Names, and New Note. The
+/// Mac's search field shows them in its suggestions menu, ⌘K in its list, the iPhone in a list.
 struct SearchSection: Identifiable {
     var title: String?
     var items: [SearchItem]
@@ -116,27 +114,6 @@ struct SearchSection: Identifiable {
                 if let page = hit.page { title += " – page \(page)" }
                 return SearchItem(result: .text(hit.item.url, words: query.text, page: hit.page), title: title, place: hit.item.place,
                                   kind: hit.item.kind, snippet: hit.snippet, matches: hit.matches)
-            }))
-        }
-        if !results.pictures.isEmpty {
-            sections.append(SearchSection(title: "In Pictures and Drawings", items: results.pictures.map { hit in
-                var title = hit.item.kind == .note ? hit.item.name : hit.item.url.lastPathComponent
-                if let page = hit.page { title += " – page \(page)" }
-                let result: SearchResult
-                let symbol: String
-                switch hit.source {
-                case .drawing(let asset):
-                    result = .picture(hit.item.url, asset: asset)
-                    symbol = "pencil.and.scribble"
-                case .picture(let asset):
-                    result = .picture(hit.item.url, asset: asset)
-                    symbol = "text.viewfinder"
-                case .scan, .text:
-                    result = .text(hit.item.url, words: query.text, page: hit.page)
-                    symbol = "doc.viewfinder"
-                }
-                return SearchItem(result: result, title: title, place: hit.item.place, kind: hit.item.kind, symbol: symbol,
-                                  snippet: hit.snippet, matches: hit.matches)
             }))
         }
         // Last: names with the letters typed, not much like it, for when nothing above is what you were looking for.

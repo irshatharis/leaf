@@ -287,7 +287,6 @@ public final class SearchIndex {
                                 self.lastBuild.notesRead, pdfs.count))
                 #endif
                 self.onBuilt?()
-                self.onIndexed?(built.byPath)
                 if !isUnchanged { self.onFoldersChanged?() }
                 // Changes merged in meanwhile waited for this.
                 if !isUnchanged || self.unsavedSince != nil { self.save() }
@@ -627,7 +626,6 @@ public final class SearchIndex {
                     removed = removed || merged.removed
                     for entry in merged.changed { changed[entry.path] = entry }
                 }
-                if !changed.isEmpty { self.onIndexed?(changed) }
                 // Folders read again as they were, as when the app comes back to the front, change nothing.
                 if !changed.isEmpty || removed {
                     self.changed()
@@ -742,7 +740,6 @@ public final class SearchIndex {
                     }
                     self.byFolder[entry.folder, default: []].insert(entry.path)
                 }
-                if !changed.isEmpty { self.onIndexed?(changed) }
                 if !changed.isEmpty || removed {
                     self.changed()
                     self.entriesChanged()
@@ -822,7 +819,6 @@ public final class SearchIndex {
                 byPath[job.path] = entry
                 changed(notes: false)
                 entriesChanged()
-                if !read.pagesWithoutText.isEmpty { onIndexed?([job.path: entry]) }
             }
             self?.pdfTask = nil
             // All read: kept soon, so a launch shortly after needn't read them again.
@@ -853,9 +849,6 @@ public final class SearchIndex {
         pdfCache.keep(read, for: job.path, modified: job.modified)
         return read
     }
-
-    /// Called with files found or read again, so the text in pictures, scans and drawings among them can be read.
-    @ObservationIgnored var onIndexed: (([String: Entry]) -> Void)?
 
     // MARK: - Kept between launches
 
@@ -1132,7 +1125,7 @@ public final class SearchIndex {
     /// Notes and PDFs that have the words in them, with the line they are in.
     func textHits(_ query: String, limit: Int = 8) -> [SearchCorpus.TextHit] {
         guard let query = SearchCorpus.Query(query) else { return [] }
-        var limits = SearchCorpus.Limits(files: 0, folders: 0, headings: 0, texts: limit, pictures: 0)
+        var limits = SearchCorpus.Limits(files: 0, folders: 0, headings: 0, texts: limit)
         limits.texts = limit
         return currentCorpus().search(query, limits: limits).texts
     }

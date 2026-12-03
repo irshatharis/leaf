@@ -20,26 +20,11 @@ final class SearchCorpus: Sendable {
         let foldedName: String
     }
 
-    /// Where the text of a document was found.
-    enum Source: Sendable, Hashable {
-        /// A note's own text, or a PDF's.
-        case text
-        /// Read in a picture: the picture itself, or one in a note (its name in `.assets`).
-        case picture(asset: String?)
-        /// Handwriting in a drawing in a note.
-        case drawing(asset: String)
-        /// Read in the pages of a PDF that has no text of its own, such as a scan. Pages are split by form feeds.
-        case scan
-
-        var isRecognized: Bool { self != .text }
-    }
-
     struct Document: Sendable {
-        /// The file it is in: the note for a picture or drawing in a note.
+        /// The file it is in.
         let item: Int
         let text: String
         let folded: String
-        let source: Source
     }
 
     struct Heading: Sendable {
@@ -92,7 +77,7 @@ final class SearchCorpus: Sendable {
             names.append(contentsOf: entry.foldedName.utf8)
             names.append(10)
             if let text = entry.text, let folded = entry.folded {
-                documents.append((modified, Document(item: index, text: text, folded: folded, source: .text)))
+                documents.append((modified, Document(item: index, text: text, folded: folded)))
             }
             for heading in entry.headings {
                 let folded = SearchIndex.fold(heading.title)
@@ -156,14 +141,12 @@ final class SearchCorpus: Sendable {
         var folders = 3
         var headings = 4
         var texts = 6
-        var pictures = 4
         /// Names that only match loosely, below everything else.
         var others = 3
     }
 
     struct TextHit: Sendable {
         let item: Item
-        let source: Source
         /// The line the words are in, with a few words on each side.
         let snippet: String
         /// The words searched for, in `snippet`.
@@ -183,14 +166,12 @@ final class SearchCorpus: Sendable {
         var headings: [HeadingHit] = []
         /// In notes and PDFs.
         var texts: [TextHit] = []
-        /// In pictures, scans and drawings.
-        var pictures: [TextHit] = []
         /// Files and folders whose names have the letters typed but not much like it: "kyo" in "Workout family notes".
         var others: [Item] = []
         /// How many notes and files have the words in them, shown or not.
         var textCount = 0
 
-        var isEmpty: Bool { files.isEmpty && folders.isEmpty && headings.isEmpty && texts.isEmpty && pictures.isEmpty && others.isEmpty }
+        var isEmpty: Bool { files.isEmpty && folders.isEmpty && headings.isEmpty && texts.isEmpty && others.isEmpty }
     }
 
     /// Everything that matches, best first in each kind. `isCancelled` is asked as it goes, so a search for what was
@@ -208,20 +189,17 @@ final class SearchCorpus: Sendable {
         let found = matchDocuments(query, isCancelled: isCancelled)
         // A note listed by its name or a heading already isn't listed again for its text.
         let shown = Set(named.files).union(results.headings.map(\.heading.item))
-        var texts: [TextHit] = [], pictures: [TextHit] = []
+        var texts: [TextHit] = []
         var counted = Set<Int>()
         for index in found {
             let document = documents[index]
             counted.insert(document.item)
-            if document.source.isRecognized {
-                if pictures.count < limits.pictures { pictures.append(hit(document, query)) }
-            } else if texts.count < limits.texts, !shown.contains(document.item) {
+            if texts.count < limits.texts, !shown.contains(document.item) {
                 texts.append(hit(document, query))
             }
             if isCancelled() { return results }
         }
         results.texts = texts
-        results.pictures = pictures
         results.textCount = counted.count
         // Listed for the words in it, a file isn't listed again for its name being a bit like them.
         let listed = Set(texts.map(\.item.url))
@@ -520,7 +498,7 @@ final class SearchCorpus: Sendable {
     private func hit(_ document: Document, _ query: Query) -> TextHit {
         let item = items[document.item]
         let snippet = Self.snippet(of: document.text, query, syntax: item.kind == .note ? NoteSyntax(url: item.url) : .markdown)
-        return TextHit(item: item, source: document.source, snippet: snippet.text, matches: snippet.matches,
+        return TextHit(item: item, snippet: snippet.text, matches: snippet.matches,
                        page: item.kind == .pdf ? snippet.page : nil)
     }
 

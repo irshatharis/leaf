@@ -862,7 +862,7 @@ enum DebugRemote {
                 guard let query = SearchCorpus.Query(typed) else { continue }
                 let start = CACurrentMediaTime()
                 let results = corpus.search(query)
-                line += String(format: " %@=%.1fms(%d+%d+%d)", typed, (CACurrentMediaTime() - start) * 1000, results.files.count, results.texts.count, results.pictures.count)
+                line += String(format: " %@=%.1fms(%d+%d)", typed, (CACurrentMediaTime() - start) * 1000, results.files.count, results.texts.count)
             }
             log(line)
         case "index":

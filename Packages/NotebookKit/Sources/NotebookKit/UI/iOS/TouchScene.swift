@@ -185,7 +185,7 @@ struct TouchWelcomeView: View {
                     .padding(.bottom, 36)
                 VStack(alignment: .leading, spacing: 22) {
                     point("folder", "Plain files", "Every note is a .md file. Move it in Files, open it anywhere.")
-                    point("magnifyingglass", "Find anything", "Search finds names, notes, PDFs and text in pictures.")
+                    point("magnifyingglass", "Find anything", "Search finds names, notes and PDFs.")
                     point("icloud", "On every device", "iCloud Drive keeps your iPhone and Mac in step.")
                 }
                 .padding(.bottom, 24)
@@ -298,8 +298,6 @@ struct TouchSettings: View {
                     }
                 } header: {
                     Text("Search")
-                } footer: {
-                    Text("Leaf reads the words in pictures, scanned PDFs and handwriting on this device, in the background, so search finds them.")
                 }
                 Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")

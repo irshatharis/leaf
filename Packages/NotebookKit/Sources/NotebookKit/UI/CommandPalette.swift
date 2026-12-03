@@ -146,16 +146,16 @@ struct CommandPalette: View {
 
     private func configure() {
         if case .move = mode {
-            search.limits = SearchCorpus.Limits(files: 0, folders: 30, headings: 0, texts: 0, pictures: 0, others: 0)
+            search.limits = SearchCorpus.Limits(files: 0, folders: 30, headings: 0, texts: 0, others: 0)
             search.offersNewNote = false
         } else if case .moveTodo = mode {
-            search.limits = SearchCorpus.Limits(files: 30, folders: 0, headings: 0, texts: 0, pictures: 0)
+            search.limits = SearchCorpus.Limits(files: 30, folders: 0, headings: 0, texts: 0)
             search.offersNewNote = false
         } else if case .files = mode {
-            search.limits = SearchCorpus.Limits(files: 40, folders: 0, headings: 0, texts: 0, pictures: 0, others: 10)
+            search.limits = SearchCorpus.Limits(files: 40, folders: 0, headings: 0, texts: 0, others: 10)
             search.offersNewNote = false
         } else {
-            search.limits = SearchCorpus.Limits(files: 6, folders: 4, headings: 4, texts: 12, pictures: 4)
+            search.limits = SearchCorpus.Limits(files: 6, folders: 4, headings: 4, texts: 12)
             search.offersNewNote = false
         }
         search.recentLimit = mode == .files ? 12 : 0
@@ -341,7 +341,6 @@ struct CommandPalette: View {
         case .file(let url): "file:" + url.path
         case .text(let url, _, _): "text:" + url.path
         case .heading(let url, let title): "heading:" + url.path + "#" + title
-        case .picture(let url, let asset): "picture:" + url.path + "#" + (asset ?? "")
         case .newNote: "new"
         }
     }
