@@ -48,7 +48,6 @@ struct TouchRootView: View {
         }
         .tint(Color.theme(Theme.accent))
         .copiedCapsule(workspace)
-        .quickLookPreview($workspace.quickLookURL)
         .alert(conflictTitle, isPresented: Binding(get: { workspace.note?.conflict != nil }, set: { _ in }), presenting: workspace.note?.conflict) { _ in
             Button("Keep Both") { workspace.resolveConflict(.keepBoth) }
             Button("Keep This Version") { workspace.resolveConflict(.keepThis) }

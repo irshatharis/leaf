@@ -1,33 +1,49 @@
 #if os(iOS)
 import ImageIO
-import QuickLook
 import QuickLookThumbnailing
 import SwiftUI
 import UIKit
 
-/// Everything that isn't a note, a PDF, a picture or a video, shown by Quick Look right in the page.
-struct QuickLookView: UIViewControllerRepresentable {
+/// Everything that isn't a note, a PDF, a picture or a video: its icon and name, with Quick Look a tap away.
+struct QuickLookView: View {
     let url: URL
 
-    func makeCoordinator() -> Source { Source(url: url) }
+    var body: some View {
+        VStack(spacing: 16) {
+            FileIcon(url: url)
+                .frame(width: 96, height: 96)
+            Text(url.lastPathComponent)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+            Button("Quick Look") { FilePreview.show(url) }
+                .buttonStyle(.glass)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
 
-    func makeUIViewController(context: Context) -> QLPreviewController {
-        let controller = QLPreviewController()
-        controller.dataSource = context.coordinator
-        return controller
+/// Quick Look over everything, through UIKit's document controller, which loads Quick Look only when it is shown:
+/// linked into Leaf, Quick Look made every launch a second slower.
+@MainActor
+final class FilePreview: NSObject, UIDocumentInteractionControllerDelegate {
+    private static let shared = FilePreview()
+    private var controller: UIDocumentInteractionController?
+
+    static func show(_ url: URL) {
+        let controller = UIDocumentInteractionController(url: url)
+        controller.delegate = shared
+        shared.controller = controller
+        controller.presentPreview(animated: true)
     }
 
-    func updateUIViewController(_ controller: QLPreviewController, context: Context) {
-        guard context.coordinator.url != url else { return }
-        context.coordinator.url = url
-        controller.reloadData()
+    func documentInteractionControllerViewControllerForPreview(_ controller: UIDocumentInteractionController) -> UIViewController {
+        let root = UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+        return root?.topmostPresented ?? UIViewController()
     }
 
-    final class Source: NSObject, QLPreviewControllerDataSource {
-        var url: URL
-        init(url: URL) { self.url = url }
-        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
+    func documentInteractionControllerDidEndPreview(_ controller: UIDocumentInteractionController) {
+        self.controller = nil
     }
 }
 

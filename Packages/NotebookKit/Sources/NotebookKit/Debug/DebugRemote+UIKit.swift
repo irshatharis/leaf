@@ -598,8 +598,6 @@ enum DebugRemote {
                   let end = editor.textView.position(from: start, offset: range.length),
                   let textRange = editor.textView.textRange(from: start, to: end) else { return }
             if editor.textView(editor.textView, shouldChangeTextIn: range, replacementText: words[1]) { editor.textView.replace(textRange, withText: words[1]) }
-        case "qlclose":
-            workspace.quickLookURL = nil
         case "index":
             // index: how the index was built and kept since launch, and what search has now.
             let index = workspace.index

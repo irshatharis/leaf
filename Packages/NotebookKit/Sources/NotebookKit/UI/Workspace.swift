@@ -182,8 +182,6 @@ public final class Workspace: NSObject {
     private(set) var revealRequest: (url: URL, select: Bool, id: UUID)?
     /// A new folder to name, or a file to rename, asked for in an alert.
     var renaming: URL?
-    /// The file shown in Quick Look over everything.
-    var quickLookURL: URL?
     /// Something that couldn't be done, for an alert.
     var problem: Problem?
     #if os(iOS)
@@ -2530,7 +2528,7 @@ public final class Workspace: NSObject {
         #if os(macOS)
         QuickLookPanel.shared.show(url)
         #else
-        quickLookURL = url
+        FilePreview.show(url)
         #endif
     }
 

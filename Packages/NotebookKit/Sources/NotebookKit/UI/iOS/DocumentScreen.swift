@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// A file on its own screen: a note in the editor, a PDF, picture or video as the system shows them, anything else
-/// in Quick Look. The iPhone pushes one for every file you open.
+/// with Quick Look a tap away. The iPhone pushes one for every file you open.
 struct DocumentScreen: View {
     @Bindable var workspace: Workspace
     let url: URL
@@ -88,7 +88,7 @@ struct DocumentScreen: View {
                 .id(url)
         case .image: PictureFileView(url: url).id(url)
         case .video: VideoFileView(url: url).id(url)
-        default: QuickLookView(url: url).id(url).ignoresSafeArea(.container, edges: .bottom)
+        default: QuickLookView(url: url).id(url)
         }
     }
 
