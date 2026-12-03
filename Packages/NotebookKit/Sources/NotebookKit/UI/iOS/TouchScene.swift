@@ -25,10 +25,6 @@ public struct NotebookScene: Scene {
                 .onOpenURL { workspace.openFromOutside($0) }
         }
         .commands { TouchCommands(workspace: workspace) }
-        // Reminders set on another device: iOS doesn't wake the app for them, but gives it time now and then.
-        .backgroundTask(.appRefresh(Workspace.reminderRefreshTask)) {
-            await Workspace.shared.refreshRemindersInBackground()
-        }
     }
 }
 
@@ -62,7 +58,6 @@ struct TouchRootView: View {
             switch phase {
             case .background:
                 workspace.saveAll()
-                workspace.scheduleReminderRefresh()
             case .inactive: workspace.saveAll()
             case .active:
                 workspace.refresh()

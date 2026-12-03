@@ -1,7 +1,6 @@
 #if os(macOS)
 import AppKit
 #else
-import BackgroundTasks
 import UIKit
 #endif
 import SwiftUI
@@ -279,31 +278,4 @@ extension Workspace {
         sidebarReloadAll()
         #endif
     }
-
-    #if os(iOS)
-    /// What the iPhone and iPad do when the system gives them time in the background: take in the reminders set on
-    /// another device, which iOS doesn't wake an app for, and schedule them.
-    static let reminderRefreshTask = "com.lukaskbl.Notebook.reminders"
-
-    func refreshRemindersInBackground() async {
-        start()
-        reminders.reload()
-        await scheduleReminders()?.value
-        // The to-dos once every note has been read, as far as the time given allows: changed on another device, their
-        // dates came with the files.
-        for _ in 0..<40 where !todos.isReady {
-            try? await Task.sleep(for: .milliseconds(500))
-        }
-        await scheduleTodoNotifications()?.value
-        scheduleReminderRefresh()
-    }
-
-    /// Asks for time in the background in an hour or so, for reminders that come from your other devices.
-    func scheduleReminderRefresh() {
-        guard reminders.isInICloud else { return }
-        let request = BGAppRefreshTaskRequest(identifier: Self.reminderRefreshTask)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
-        BGTaskScheduler.shared.submitTaskRequest(request) { _ in }
-    }
-    #endif
 }
