@@ -36,7 +36,7 @@ if [[ -z $device ]]; then
 fi
 
 xcodebuild -project Notebook.xcodeproj -scheme Notebook -configuration Release \
-  -destination 'generic/platform=iOS' -derivedDataPath build/ios-device \
+  -destination id=$device -derivedDataPath build/ios-device \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
   DEVELOPMENT_TEAM=$team CODE_SIGN_STYLE=Automatic build -quiet
 xcrun devicectl device install app --device $device build/ios-device/Build/Products/Release-iphoneos/Leaf.app
