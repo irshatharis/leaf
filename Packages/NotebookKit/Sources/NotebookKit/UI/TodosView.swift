@@ -28,6 +28,9 @@ struct TodosView: View {
     @State private var swiped: String?
     /// The text size of Settings: the rows are made again at the new size when it changes.
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The tag Rename Tag… asks a new name for, and the name typed.
+    @State private var renamingTag: NoteTag?
+    @State private var newTagName = ""
     #else
     /// Where the to-do being edited is in the window, and what watches for a click outside it.
     @State private var editingFrame: CGRect?
@@ -328,6 +331,20 @@ struct TodosView: View {
         }
         // While a to-do is edited, the bar above the keyboard has its buttons, as in Reminders.
         .toolbar(editing == nil ? .automatic : .hidden, for: .bottomBar)
+        .alert("Rename Tag", isPresented: Binding(get: { renamingTag != nil }, set: { if !$0 { renamingTag = nil } })) {
+            TextField("Tag", text: $newTagName)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") { if let tag = renamingTag { workspace.renameTag(tag, to: newTagName) } }
+        } message: {
+            Text("It is renamed in every note that has it.")
+        }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: DebugTodos.renameTag)) { note in
+            if let name = note.object as? String { askToRename(NoteTag(name)) }
+        }
+        #endif
     }
     #endif
 
@@ -699,6 +716,11 @@ struct TodosView: View {
                 .contentShape(.rect)
                 // As a click beside the to-dos.
                 .onTapGesture { endEditing() }
+                .appContextMenu {
+                    if let tag = section.kind.tag {
+                        MenuEntry("Rename Tag…", "pencil") { askToRename(tag) }
+                    }
+                }
                 .accessibilityAddTraits(.isHeader)
             if section.rows.isEmpty {
                 Text(Self.dropHint(section.kind))
@@ -709,6 +731,12 @@ struct TodosView: View {
             }
         }
         .modifier(part(section.kind, id: "title", first: true, last: section.rows.isEmpty))
+    }
+
+    private func askToRename(_ tag: NoteTag) {
+        endEditing()
+        newTagName = tag.name
+        renamingTag = tag
     }
 
     private func rowView(_ slot: TodoSlot, in section: TodoSection, proxy: ScrollViewProxy) -> some View {

@@ -40,6 +40,7 @@ import UserNotifications
 ///     todopicker                                 what the open dropdown shows
 ///     todofocus title|<line>                     the keyboard into the words of the to-do being edited, or a line under them
 ///     todotrace                                  what To-dos noted since the last time (scrolling to the edited to-do)
+///     renametag <name>                           Rename Tag… for that tag's heading, on iPhone and iPad
 @MainActor
 enum DebugTodos {
     /// Asks To-dos to edit a to-do: `item` and `offset` in its user info.
@@ -54,6 +55,8 @@ enum DebugTodos {
     static let new = Notification.Name("DebugTodosNew")
     /// Return or Escape in the words of the to-do being edited: "return" or "escape" as the object.
     static let key = Notification.Name("DebugTodosKey")
+    /// Rename Tag… for a tag's heading in To-dos on iPhone and iPad: its name as the object.
+    static let renameTag = Notification.Name("DebugTodosRenameTag")
     /// The to-do To-dos is editing, and where its keyboard is.
     static weak var session: TodoEditing?
     static var focus: TodoFocus?
@@ -92,6 +95,8 @@ enum DebugTodos {
                 }
             }
             log("todos (ready \(workspace.todos.isReady), \(workspace.todos.items.count) open, \(workspace.dueTodoCount) due, showing \(workspace.showsTodos), folder \(folder?.lastPathComponent ?? "none")):\n" + lines.joined(separator: "\n"))
+        case "renametag":
+            NotificationCenter.default.post(name: renameTag, object: argument)
         case "showtodos":
             workspace.showTodos(in: argument.isEmpty ? nil : workspace.locations.first?.url.appendingPathComponent(argument))
             log("showtodos: \(workspace.showsTodos), folder \(workspace.todosFolder?.lastPathComponent ?? "none")")
