@@ -223,11 +223,6 @@ struct TouchWelcomeView: View {
                     workspace.addLocation(Workspace.onDeviceFolder)
                 }
                 .font(.subheadline)
-                Button("Try Sample Notes") { workspace.addSampleNotes(in: Workspace.onDeviceFolder) }
-                    .font(.subheadline)
-                // For an app that gives single files but no folders, such as Nextcloud.
-                Button("Open a File") { FileOpener.choose(for: workspace) }
-                    .font(.subheadline)
                 Text("Pick iCloud Drive to have the notes you write on your Mac here too.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

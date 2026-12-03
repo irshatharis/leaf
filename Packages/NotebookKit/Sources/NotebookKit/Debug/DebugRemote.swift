@@ -637,9 +637,6 @@ enum DebugRemote {
                 let error = NSAppleEventManager.shared().dispatchRawAppleEvent(raw, withRawReply: &reply, handlerRefCon: UnsafeMutableRawPointer(bitPattern: 1)!)
                 log("reopen: \(error == noErr ? "sent" : "error \(error)")")
             }
-        case "samplenotes":
-            // samplenotes <folder>: what Try Sample Notes does on iPhone and iPad, in that folder.
-            workspace?.addSampleNotes(in: URL(fileURLWithPath: argument, isDirectory: true))
         case "importnotes":
             // importnotes <path>[|<path>…]: what Import from Apple Notes… does once Notes' export is chosen.
             guard let workspace, let folder = workspace.folderForNewNote else { log("importnotes: nowhere to import to"); break }

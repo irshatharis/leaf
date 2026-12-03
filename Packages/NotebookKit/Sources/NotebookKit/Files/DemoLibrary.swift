@@ -1,3 +1,4 @@
+#if DEBUG
 #if os(macOS)
 import AppKit
 #else
@@ -10,9 +11,9 @@ import PDFKit
 import PencilKit
 import UniformTypeIdentifiers
 
-/// Sample notes and files for trying Notebook and for its screenshots and tests, written to a folder of your choice so
-/// your own files are never touched: Try Sample Notes on the first screen on iPhone and iPad, or in Debug
-/// builds `-NotebookLibrary <folder> -NotebookDemo YES`, which also hides a folder and sets a reminder to show them.
+/// Sample notes and files for Notebook's screenshots and tests, written to a folder of your choice so your own files are
+/// never touched: `-NotebookLibrary <folder> -NotebookDemo YES`, which also hides a folder and sets a reminder to show
+/// them.
 enum DemoLibrary {
     /// Hidden from the sidebar at first, to show hiding with: the header's eye button brings them back.
     static let hiddenFolders = ["Archive"]
@@ -745,3 +746,4 @@ enum DemoLibrary {
         context.closePDF()
     }
 }
+#endif
