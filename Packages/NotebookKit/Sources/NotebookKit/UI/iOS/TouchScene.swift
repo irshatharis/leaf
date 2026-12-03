@@ -28,20 +28,27 @@ public struct NotebookScene: Scene {
     }
 }
 
-/// The welcome screen until there is a location; then the iPhone's screens.
+/// The welcome until there is a location and you start writing; then the iPhone's screens.
 struct TouchRootView: View {
     @Bindable var workspace: Workspace
     @Environment(\.scenePhase) private var scenePhase
+    /// The welcome stays after a folder is added, to show the daily notes found in it, until Start Writing.
+    @State private var welcomes: Bool
+
+    init(workspace: Workspace) {
+        self.workspace = workspace
+        _welcomes = State(initialValue: workspace.hasNothingToShow)
+    }
 
     var body: some View {
         Group {
-            // Files kept on their own are enough to show: Nextcloud, say, gives Notebook no folders.
-            if workspace.locations.isEmpty && workspace.keptFiles.isEmpty {
-                TouchWelcomeView(workspace: workspace)
+            if welcomes || workspace.hasNothingToShow {
+                Onboarding(workspace: workspace) { welcomes = false }
             } else {
                 PhoneBrowser(workspace: workspace)
             }
         }
+        .onChange(of: workspace.hasNothingToShow) { _, nothing in if nothing { welcomes = true } }
         .tint(Color.theme(Theme.accent))
         .copiedCapsule(workspace)
         .alert(conflictTitle, isPresented: Binding(get: { workspace.note?.conflict != nil }, set: { _ in }), presenting: workspace.note?.conflict) { _ in
@@ -157,91 +164,6 @@ struct TouchCommands: Commands {
         Button { workspace.editor.perform(shortcut) } label: { Label(shortcut.name, systemImage: shortcut.symbol) }
             .keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: shortcut.modifiers)
             .disabled(workspace.note == nil)
-    }
-}
-
-/// The first screen: where your notes are. Notebook reads the folders you pick; it keeps no notes of its own.
-struct TouchWelcomeView: View {
-    let workspace: Workspace
-    @State private var picksFolder = false
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Image(uiImage: Self.appIcon)
-                    .resizable()
-                    .frame(width: 96, height: 96)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .padding(.top, 36)
-                    .padding(.bottom, 20)
-                    .accessibilityHidden(true)
-                Text("Your notes live in your folders")
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 12)
-                Text("Leaf opens the folders you already use. Notes are Markdown files next to your PDFs and photos.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 36)
-                VStack(alignment: .leading, spacing: 22) {
-                    point("folder", "Plain files", "Every note is a .md file. Move it in Files, open it anywhere.")
-                    point("magnifyingglass", "Find anything", "Search finds names, notes and PDFs.")
-                    point("icloud", "On every device", "iCloud Drive keeps your iPhone and Mac in step.")
-                }
-                .padding(.bottom, 24)
-            }
-            .frame(maxWidth: 480)
-            .padding(.horizontal, 28)
-            .frame(maxWidth: .infinity)
-        }
-        // A bar, as the system's are: what scrolls under the buttons fades out instead of showing through them.
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 12) {
-                Button { picksFolder = true } label: {
-                    Label("Choose a Folder", systemImage: "folder")
-                        .font(.headline)
-                        .frame(maxWidth: 360)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                Button("Keep Notes on This iPhone") {
-                    workspace.addLocation(Workspace.onDeviceFolder)
-                }
-                .font(.subheadline)
-                Text("Pick iCloud Drive to have the notes you write on your Mac here too.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 12)
-            .padding(.top, 8)
-        }
-        .folderImporter(isPresented: $picksFolder, workspace: workspace)
-    }
-
-    /// The app's icon, as the Home Screen shows it.
-    static var appIcon: UIImage {
-        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        let name = (primary?["CFBundleIconFiles"] as? [String])?.last ?? primary?["CFBundleIconName"] as? String ?? "AppIcon"
-        return UIImage(named: name) ?? UIImage(systemName: "book.closed.fill") ?? UIImage()
-    }
-
-    private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .frame(width: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
     }
 }
 
