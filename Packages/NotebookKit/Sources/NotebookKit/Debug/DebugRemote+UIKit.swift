@@ -82,14 +82,6 @@ enum DebugRemote {
             waitUntil = Date().addingTimeInterval(numbers.first ?? 0.5)
         case "open":
             if let url = url(argument) { workspace.open(url) }
-        case "openchosen":
-            // openchosen <path>[|<path>…]: what Open File's picker hands over, without the picker, which runs in a
-            // process of its own. "picker" shows the picker itself.
-            if argument == "picker" {
-                FileOpener.choose(for: workspace)
-            } else {
-                workspace.openChosen(argument.split(separator: "|").compactMap { url(String($0)) })
-            }
         case "removekept":
             if let url = url(argument) { workspace.removeKeptFile(url) }
         case "timeopen":

@@ -1,9 +1,8 @@
 import Foundation
 
-/// A file Notebook shows on its own, outside every folder you opened: one chosen with Open File, or one another app
-/// handed over. Some apps give other apps only single files, never their folders (Nextcloud on iPhone and iPad), so this
-/// is the only way to keep their notes at hand. iOS gives access to the file alone, and the bookmark made when it came is
-/// what opens it again in later runs.
+/// A file Notebook shows on its own, outside every folder you opened: one another app handed over. Some apps give other
+/// apps only single files, never their folders (Nextcloud on the iPhone), so this is the only way to keep their notes at
+/// hand. iOS gives access to the file alone, and the bookmark made when it came is what opens it again in later runs.
 public struct KeptFile: Codable, Equatable, Sendable {
     public var path: String
     public var bookmark: Data?

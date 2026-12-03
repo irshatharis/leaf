@@ -95,9 +95,6 @@ struct TouchCommands: Commands {
             Button { workspace.newFolderRequest += 1 } label: { Label("New Folder", systemImage: "folder.badge.plus") }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(workspace.locations.isEmpty)
-            Divider()
-            Button { FileOpener.choose(for: workspace) } label: { Label("Open File…", systemImage: "doc.badge.plus") }
-                .keyboardShortcut("o", modifiers: .command)
         }
         CommandGroup(replacing: .printItem) {
             Button { NoteExporter.print(workspace.editor, title: workspace.currentTitle) } label: { Label("Print…", systemImage: "printer") }

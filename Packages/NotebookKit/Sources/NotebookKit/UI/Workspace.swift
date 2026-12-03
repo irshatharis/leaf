@@ -651,26 +651,18 @@ public final class Workspace: NSObject {
         #else
         let device = Location.onDeviceName
         #endif
-        reportInFront("Leaf can’t open “\(name)”.", Self.noFolderReason + " Choose a folder in iCloud Drive or \(device) instead."
-                      + Self.singleFilesHint)
+        reportInFront("Leaf can’t open “\(name)”.", Self.noFolderReason + " Choose a folder in iCloud Drive or \(device) instead.")
     }
 
     /// The same for a location in the sidebar from before Notebook looked, with a button that takes it out of the
     /// sidebar there and then, rather than sending you to its menu.
     func unreadable(_ location: Location) -> Problem {
-        Problem(title: "Leaf can’t read “\(location.name)”.", message: Self.noFolderReason + " Removing it from the sidebar deletes nothing."
-                + Self.singleFilesHint, removableLocation: location.id)
+        Problem(title: "Leaf can’t read “\(location.name)”.", message: Self.noFolderReason + " Removing it from the sidebar deletes nothing.",
+                removableLocation: location.id)
     }
 
     private static let noFolderReason = "The app it comes from gives other apps only single files, not folders, so Leaf can’t "
         + "see what’s in it. Nextcloud is one of these apps."
-
-    /// What such an app does give: its files, which Open File keeps on their own (`Workspace+KeptFiles`).
-    #if os(iOS)
-    private static let singleFilesHint = " To keep its notes in Leaf one by one, use Open File."
-    #else
-    private static let singleFilesHint = ""
-    #endif
 
     /// Of folders dragged onto the sidebar, the ones it could add: folders it doesn't show yet. Nil when the drag
     /// has anything else in it, such as a file or a folder already in a location.

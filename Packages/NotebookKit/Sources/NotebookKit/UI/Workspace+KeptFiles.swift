@@ -1,9 +1,9 @@
 import Foundation
 
-/// Files kept on their own, outside every location: chosen with Open File on iPhone and iPad, or handed over by another
-/// app. They show under Files below the folders, in Recent and in search, links find them, and they open
-/// again in later runs from the bookmark each keeps. What needs the file's folder (Rename, Move To, Duplicate, Delete, a
-/// new note next to it) isn't offered for them: Notebook has the file, not its folder.
+/// Files kept on their own, outside every location: handed over by another app, as Files' Open in Leaf does. They show
+/// under Files below the folders, in Recent and in search, links find them, and they open again in later runs from the
+/// bookmark each keeps. What needs the file's folder (Rename, Move To, Duplicate, Delete, a new note next to it) isn't
+/// offered for them: Notebook has the file, not its folder.
 extension Workspace {
     /// The kept files that are there to open, by name: not those in a location now (a folder you opened since has
     /// them), gone, or on their way to the Trash.
@@ -45,34 +45,6 @@ extension Workspace {
     func removeKeptFile(_ url: URL) {
         keptFiles.removeAll { FileNode.samePath($0.url, url) }
         saveKeptFiles()
-    }
-
-    /// What you chose with Open File: each file is kept on its own unless a location has it, and the first opens; a
-    /// folder becomes a location, as with Open Folder. Looked at off the main thread, as the app a file comes from can
-    /// take a moment. `done` says what opened, for tests.
-    func openChosen(_ urls: [URL], then done: ((URL?) -> Void)? = nil) {
-        Task {
-            let found = await Task.detached(priority: .userInitiated) {
-                urls.map { url -> (url: URL, found: Location.Found) in
-                    LocationStore.startAccessing(url)
-                    return (url.standardizedFileURL, Location.found(at: url))
-                }
-            }.value
-            var first: URL?
-            for item in found {
-                switch item.found {
-                case .folder:
-                    if location(containing: item.url) == nil { addLocation(item.url) }
-                case .file:
-                    keep(item.url)
-                    if first == nil { first = item.url }
-                case .nothing:
-                    report("Leaf can’t open “\(item.url.lastPathComponent)”.", "The file isn’t there any more, or the app it comes from doesn’t give it now.")
-                }
-            }
-            if let first { open(first) }
-            done?(first)
-        }
     }
 
     /// Finds the kept files again by their bookmarks, off the main thread, with access to each started: where one

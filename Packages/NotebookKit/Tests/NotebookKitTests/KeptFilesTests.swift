@@ -1,8 +1,8 @@
 import XCTest
 @testable import NotebookKit
 
-/// Files kept on their own, outside every location: what Open File chooses on iPhone and iPad, and what another app
-/// hands over, for apps that give single files but no folders (Nextcloud). They show under Files and in Recent, and a
+/// Files kept on their own, outside every location: what another app hands over, for apps that give single files but no
+/// folders (Nextcloud). They show under Files and in Recent, and a
 /// new note made while one is open goes where new notes go, not next to it.
 @MainActor
 final class KeptFilesTests: XCTestCase {
@@ -42,13 +42,12 @@ final class KeptFilesTests: XCTestCase {
         }
     }
 
-    /// Open File keeps a file from outside the locations and opens it: it is under Files and in Recent. Removing
-    /// it takes it off both and leaves the file where it is.
-    func testAChosenFileIsKeptAndListed() async throws {
+    /// A file from outside the locations, handed over by another app, is kept and opens: it is under Files and in
+    /// Recent. Removing it takes it off both and leaves the file where it is.
+    func testAFileHandedOverIsKeptAndListed() async throws {
         let workspace = try await readWorkspace()
-        var opened: URL?
-        workspace.openChosen([meeting]) { opened = $0 }
-        try await waitFor { opened != nil }
+        workspace.keep(meeting)
+        workspace.open(meeting)
         XCTAssertEqual(workspace.currentURL, meeting)
         XCTAssertTrue(workspace.isKept(meeting))
         XCTAssertEqual(workspace.keptFileURLs, [meeting])
@@ -63,15 +62,12 @@ final class KeptFilesTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: meeting.path), "the file itself stays")
     }
 
-    /// A file a location has opens from there and isn't kept twice; a folder chosen becomes a location.
-    func testAFileInALocationIsNotKeptAndAFolderIsAdded() async throws {
+    /// A file a location has opens from there and isn't kept twice.
+    func testAFileInALocationIsNotKept() async throws {
         let workspace = try await readWorkspace()
-        var done = false
-        workspace.openChosen([groceries, elsewhere]) { _ in done = true }
-        try await waitFor { done }
-        XCTAssertEqual(workspace.currentURL, groceries)
+        workspace.keep(groceries)
+        XCTAssertFalse(workspace.isKept(groceries))
         XCTAssertEqual(workspace.keptFileURLs, [])
-        XCTAssertTrue(workspace.locations.contains { $0.url == elsewhere }, "the folder chosen is a location")
     }
 
     /// A kept file whose folder you open since is in that folder now, not under Files as well; Files has it again once

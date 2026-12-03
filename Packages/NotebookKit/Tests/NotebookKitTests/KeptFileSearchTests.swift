@@ -1,7 +1,7 @@
 import XCTest
 @testable import NotebookKit
 
-/// Search reads the files kept on their own (Open File on iPhone and iPad, #376) as files of a place of their own,
+/// Search reads the files kept on their own (handed over by another app, #376) as files of a place of their own,
 /// Files: their names and text are found, links find them, and what Notebook writes in them, or the app they come from
 /// changes, is read again. They leave search when they leave Files, and stay out of To-dos.
 @MainActor

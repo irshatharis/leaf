@@ -189,14 +189,6 @@ struct HomeScreen: View {
                     }
                 }
                 KeptFileRows(workspace: workspace, newFolderIn: $newFolderIn)
-                Section {
-                    Button { addsLocation = true } label: {
-                        Label("Open Folder", systemImage: "plus")
-                    }
-                    Button { FileOpener.choose(for: workspace) } label: {
-                        Label("Open File", systemImage: "doc.badge.plus")
-                    }
-                }
             }
         }
         .navigationTitle("Leaf")
@@ -213,7 +205,6 @@ struct HomeScreen: View {
             ToolbarItem(placement: .topBarTrailing) {
                 AppMenuButton {
                     MenuEntry("Open Folder", "plus.rectangle.on.folder") { addsLocation = true }
-                    MenuEntry("Open File", "doc.badge.plus", keys: "⌘O") { FileOpener.choose(for: workspace) }
                     // The files at the top of each location below are sorted too.
                     MenuEntry.divider
                     SortByPicker.entry(folder: nil)
