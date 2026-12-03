@@ -1080,7 +1080,7 @@ public final class Workspace: NSObject {
     private func show(_ document: NoteDocument, focusTitle: Bool, place: EditorController.Place?) {
         assetsInUse = FileOperations.assetNames(in: document.text)
         editor.load(text: document.isLoaded ? document.text : nil, folder: document.url.deletingLastPathComponent(),
-                    title: focusTitle ? "" : document.url.deletingPathExtension().lastPathComponent, meta: meta(for: document), focusTitle: focusTitle,
+                    title: focusTitle ? "" : document.url.deletingPathExtension().lastPathComponent, meta: "", focusTitle: focusTitle,
                     syntax: NoteSyntax(url: document.url))
         document.show(in: editor)
         updateReminderLine()
@@ -1402,9 +1402,7 @@ public final class Workspace: NSObject {
     }
     #endif
 
-    func meta(for document: NoteDocument) -> String { Self.meta(modified: document.modified) }
-
-    /// The line under a note's title, here and in Quick Look (NotePreview).
+    /// The line under a note's title in Quick Look (NotePreview).
     static func meta(modified: Date?) -> String {
         guard let modified else { return "" }
         return "Edited " + relative(modified)

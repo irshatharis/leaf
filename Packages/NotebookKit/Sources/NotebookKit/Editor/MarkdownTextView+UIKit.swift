@@ -25,9 +25,12 @@ final class MarkdownTextView: UITextView {
 
     private var isCompact: Bool { bounds.width < 500 }
     private var titleTop: CGFloat { isCompact ? 10 : 28 }
-    /// The line with the date under the title, as tall as the system's text size makes it.
+    /// The line under the title, for a reminder or a version's date, as tall as the system's text size makes it.
     private var metaHeight: CGFloat { max(18, ceil(metaLabel.font.lineHeight) + 2) }
-    var headerHeight: CGFloat { titleTop + titleHeight + 2 + metaHeight + 14 }
+    var headerHeight: CGFloat {
+        let hasMeta = !reminderButton.isHidden || !(metaLabel.text ?? "").isEmpty
+        return titleTop + titleHeight + (hasMeta ? 2 + metaHeight : 0) + 14
+    }
     /// The space left and right of the text.
     var sideMargin: CGFloat {
         isCompact ? 20 : max(48, floor((bounds.width - EditorStyle.contentWidth) / 2))

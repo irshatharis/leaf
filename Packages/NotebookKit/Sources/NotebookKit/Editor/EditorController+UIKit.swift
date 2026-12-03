@@ -118,7 +118,10 @@ extension EditorController: UITextViewDelegate, UITextFieldDelegate, UIGestureRe
 
     var metaText: String {
         get { textView.metaLabel.text ?? "" }
-        set { textView.metaLabel.text = newValue }
+        set {
+            textView.metaLabel.text = newValue
+            textView.setNeedsLayout()
+        }
     }
 
     /// The keyboard comes up for the text, or for the title, once the note is on screen if it isn't yet: a new
