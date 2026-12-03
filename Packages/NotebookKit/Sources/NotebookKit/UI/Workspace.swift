@@ -143,6 +143,10 @@ public final class Workspace: NSObject {
     @ObservationIgnored private(set) var isStarted = false
     /// The note opened as Leaf starts is still on its way (`showNothingUntil`).
     private(set) var isOpeningFirstNote = false
+    #if os(iOS)
+    /// A new location's daily notes are being looked for (`findDailyNotes`).
+    var isFindingDailyNotes = false
+    #endif
     #if os(macOS)
     /// The files Leaf was started to open, opened as it started (`start`).
     @ObservationIgnored private(set) var launchFiles: [URL] = []
@@ -614,6 +618,9 @@ public final class Workspace: NSObject {
         nameLocations()
         if !temporaryLocations { LocationStore.save(locations) }
         locationsChanged(new: location.id)
+        #if os(iOS)
+        findDailyNotes(in: url)
+        #endif
         #if os(macOS)
         // At the end of a long sidebar it would be out of sight: once its files show, it scrolls into view.
         reveal(url, select: false)

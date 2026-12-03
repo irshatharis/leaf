@@ -71,6 +71,29 @@ public struct DailyNotes: Codable, Equatable, Sendable {
         return locations.first.map(standard(in:))
     }
 
+    /// The daily notes a location has, found rather than typed: Obsidian's settings of a vault, else the folder whose
+    /// notes are most often named by the standard date, the location's top or a folder at its top, else the standard
+    /// ones. Reads the disk, so off the main thread.
+    static func detected(in location: URL) -> DailyNotes {
+        if let imported = obsidian(in: location) { return imported }
+        let date = MomentFormat(standardFormat)
+        func count(in folder: URL) -> Int {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            return names.lazy.map { NoteHistory.realName(of: $0) }
+                .filter { $0.count == 13 && $0.hasSuffix(".md") && date.date(from: String($0.dropLast(3))) != nil }.count
+        }
+        let folders = (try? FileManager.default.contentsOfDirectory(at: location, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles))?
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .map(\.lastPathComponent).sorted() ?? []
+        var best = (folder: "", count: count(in: location))
+        for folder in folders {
+            let found = count(in: location.appendingPathComponent(folder, isDirectory: true))
+            if found > best.count { best = (folder, found) }
+        }
+        guard best.count > 0 else { return standard(in: location) }
+        return DailyNotes(location: location.standardizedFileURL.path, folder: best.folder, format: standardFormat, template: nil, opensOnStartup: false)
+    }
+
     /// Obsidian's Daily notes settings of a vault, from `.obsidian/daily-notes.json`; nil when it has none.
     static func obsidian(in location: URL) -> DailyNotes? {
         let file = location.appendingPathComponent(".obsidian/daily-notes.json")

@@ -148,6 +148,39 @@ final class DailyNotesTests: XCTestCase {
         XCTAssertNil(DailyNotes.resolved(saved: nil, locations: []))
     }
 
+    // MARK: - Found in a folder
+
+    private func files(_ paths: [String]) throws {
+        for path in paths {
+            let url = library.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+    }
+
+    func testTheFolderOfDatedNotesIsFound() throws {
+        try files(["2026-01-01.md", "notes/Plan.md", "notes/2026-02-01.md", "daily-notes/2026-11-30.md",
+                   "daily-notes/.2026-12-01.md.icloud", "daily-notes/2026-12-02.md", "daily-notes/Ideas.md"])
+        let found = DailyNotes.detected(in: library)
+        XCTAssertEqual(found.folderURL.path, library.path + "/daily-notes")
+        XCTAssertEqual(found.format, DailyNotes.standardFormat)
+        XCTAssertNil(found.templateURL)
+    }
+
+    func testObsidiansSettingsWinOverDatedNotes() throws {
+        try files(["daily-notes/2026-11-30.md", "daily-notes/2026-12-01.md"])
+        try FileManager.default.createDirectory(at: library.appendingPathComponent(".obsidian"), withIntermediateDirectories: true)
+        try #"{"folder": "Journal", "format": "YYYY/MM/DD"}"#.write(to: library.appendingPathComponent(".obsidian/daily-notes.json"), atomically: true, encoding: .utf8)
+        let found = DailyNotes.detected(in: library)
+        XCTAssertEqual(found.folder, "Journal")
+        XCTAssertEqual(found.format, "YYYY/MM/DD")
+    }
+
+    func testNoDatedNotesNearTheTopGivesTheStandard() throws {
+        try files(["notes/Plan.md", "notes/2026.md", "Archive/2025/2025-03-04.md", "lists/2026-13-01.md"])
+        XCTAssertEqual(DailyNotes.detected(in: library), DailyNotes.resolved(saved: nil, locations: [library]))
+    }
+
     // MARK: - Making today's note
 
     func testMakingTheNoteTwiceKeepsTheFirst() throws {

@@ -19,6 +19,22 @@ extension Workspace {
         DailyNotes.resolved(saved: NotebookSettings.shared.dailyNotes, locations: locations.map(\.url))
     }
 
+    #if os(iOS)
+    /// A location just added: its daily notes are found off the main thread (`DailyNotes.detected`) and kept, with
+    /// today's note opening as Leaf opens, as is usual on the iPhone. Not when the daily notes kept are in a location
+    /// still open: adding another folder doesn't move them.
+    func findDailyNotes(in location: URL) {
+        if let kept = NotebookSettings.shared.dailyNotes, locations.contains(where: { FileNode.samePath($0.url, kept.locationURL) }) { return }
+        isFindingDailyNotes = true
+        Task {
+            var found = await Task.detached(priority: .userInitiated) { DailyNotes.detected(in: location) }.value
+            found.opensOnStartup = true
+            NotebookSettings.shared.dailyNotes = found
+            isFindingDailyNotes = false
+        }
+    }
+    #endif
+
     /// Opens today's note, making it first when there is none. Made after the changes to files asked for before it, so
     /// asking twice opens the one note. A note there already, with no change to files under way, opens at once: as Leaf
     /// starts, in the window's first frame. `unlessAnotherOpens`: as Leaf starts, a note made meanwhile isn't opened
