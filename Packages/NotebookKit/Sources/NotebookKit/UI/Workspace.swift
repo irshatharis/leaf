@@ -197,8 +197,6 @@ public final class Workspace: NSObject {
     var settingsRequest = 0
     var locationRequest = 0
     var newFolderRequest = 0
-    /// The folder Import from Apple Notes puts the notes in, while the Files app's picker asks for them.
-    var appleNotesImportFolder: URL?
     #endif
     /// The files to delete once you said so, notes with something in them, and where there is no Recently Deleted to
     /// put them in, for good: asked about one at a time.

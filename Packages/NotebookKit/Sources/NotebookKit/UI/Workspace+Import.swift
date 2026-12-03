@@ -1,7 +1,5 @@
 #if os(macOS)
 import AppKit
-#else
-import SwiftUI
 #endif
 import UniformTypeIdentifiers
 
@@ -72,25 +70,3 @@ extension Workspace {
     }
     #endif
 }
-
-#if os(iOS)
-/// The Files app's picker for Import from Apple Notes, while the workspace asks for it (`appleNotesImportFolder`). Only
-/// folders, as on the Mac: a note picked on its own comes without its Attachments folder.
-struct AppleNotesImporter: ViewModifier {
-    @Bindable var workspace: Workspace
-    /// Where the notes go, kept for when the picker is done: it may say it closed before it says what was picked.
-    @State private var folder: URL?
-
-    func body(content: Content) -> some View {
-        content
-            .fileImporter(isPresented: Binding(get: { workspace.appleNotesImportFolder != nil }, set: { if !$0 { workspace.appleNotesImportFolder = nil } }),
-                          allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
-                guard case .success(let urls) = result, let folder else { return }
-                workspace.importFromAppleNotes(urls, into: folder)
-            }
-            .onChange(of: workspace.appleNotesImportFolder) { _, new in
-                if let new { folder = new }
-            }
-    }
-}
-#endif

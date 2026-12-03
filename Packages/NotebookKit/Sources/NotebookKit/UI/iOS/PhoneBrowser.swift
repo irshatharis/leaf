@@ -52,7 +52,6 @@ struct PhoneBrowser: View {
             ), top: 60)
         }
         .modifier(FileAlerts(workspace: workspace, newFolderIn: $newFolderIn))
-        .modifier(AppleNotesImporter(workspace: workspace))
         .background(alignment: .topLeading) { FileUndoFocus(workspace: workspace).frame(width: 0, height: 0) }
         .onChange(of: workspace.newFolderRequest) { _, _ in newFolderIn = workspace.folderForNewNote ?? workspace.locations.first?.url }
         .onAppear {
@@ -196,9 +195,6 @@ struct HomeScreen: View {
                 AppMenuButton {
                     MenuEntry("Open Folder", "plus.rectangle.on.folder") { addsLocation = true }
                     MenuEntry("Open File", "doc.badge.plus", keys: "⌘O") { FileOpener.choose(for: workspace) }
-                    if let folder = workspace.defaultFolder {
-                        MenuEntry("Import from Apple Notes", "square.and.arrow.down.on.square") { workspace.appleNotesImportFolder = folder }
-                    }
                     // The files at the top of each location below are sorted too.
                     MenuEntry.divider
                     SortByPicker.entry(folder: nil)
@@ -359,7 +355,6 @@ struct FolderScreen: View {
                         MenuEntry.divider
                     }
                     MenuEntry("New Folder", "folder.badge.plus") { newFolderIn = page.url }
-                    MenuEntry("Import from Apple Notes", "square.and.arrow.down.on.square") { workspace.appleNotesImportFolder = page.url }
                     MenuEntry.divider
                     SortByPicker.entry(folder: page.url)
                     MenuEntry("Keep Folders on Top", "folder", checked: settings.foldersFirst) { settings.foldersFirst.toggle() }

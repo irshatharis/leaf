@@ -155,14 +155,12 @@ extension Workspace {
             list.append(PaletteCommand(id: "new-folder", title: "New Folder", symbol: "folder.badge.plus", section: new, keys: ["⇧", "⌘", "N"]) {
                 actions.newFolder()
             })
+            #if os(macOS)
             list.append(PaletteCommand(id: "import-apple-notes", title: "Import from Apple Notes…", symbol: "square.and.arrow.down.on.square", section: new,
                                        keywords: ["markdown", "export", "move", "notes"]) { [self] in
-                #if os(macOS)
                 chooseAppleNotesExport()
-                #else
-                appleNotesImportFolder = selectedFolder ?? folderForNewNote
-                #endif
             })
+            #endif
         }
         list.append(PaletteCommand(id: "add-location", title: "Open Folder…", symbol: "plus.rectangle.on.folder", section: new,
                                    keywords: ["icloud", "add", "location"]) {
