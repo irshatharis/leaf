@@ -9,8 +9,6 @@ import SwiftUI
 /// what is in the folder and the folders in it, says so under its title, and adds to the folder's own To-dos note.
 struct TodosView: View {
     let workspace: Workspace
-    /// On the iPad, next to the sidebar: Back and Forward in the bar, as a note has them.
-    var isInSplitView = false
     /// Rows just ticked: they stay a moment, ticked, where they were, before they go, and a second click unticks them.
     /// With the rows of their group as they were then, to keep their place.
     @State private var ticked: [String: (row: TodoRow, section: TodoSection.Kind, order: [String])] = [:]
@@ -313,14 +311,6 @@ struct TodosView: View {
             .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.2), value: shows)
         }
         .toolbar {
-            if isInSplitView {
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button { workspace.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
-                        .disabled(!workspace.canGoBack)
-                    Button { workspace.goForward() } label: { Label("Forward", systemImage: "chevron.forward") }
-                        .disabled(!workspace.canGoForward)
-                }
-            }
             // Reminders' New Reminder: at the bottom, on the left, its words with it.
             ToolbarItem(placement: .bottomBar) {
                 // Side by side, not a Label: a bar shows a Label's symbol alone.

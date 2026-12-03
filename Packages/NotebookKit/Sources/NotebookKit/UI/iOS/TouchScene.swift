@@ -2,8 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// The app's window on iPhone and iPad, and the menus of an iPad's menu bar and hardware keyboard. The app target only
-/// has to show this scene.
+/// The app's window on iPhone, and the shortcuts of a hardware keyboard. The app target only has to show this scene.
 public struct NotebookScene: Scene {
     @State private var workspace = Workspace.shared
 
@@ -33,11 +32,9 @@ public struct NotebookScene: Scene {
     }
 }
 
-/// The welcome screen until there is a location; then the iPhone's screens, or the iPad's sidebar and page. An iPad
-/// window as narrow as a phone gets the phone's screens.
+/// The welcome screen until there is a location; then the iPhone's screens.
 struct TouchRootView: View {
     @Bindable var workspace: Workspace
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -45,15 +42,12 @@ struct TouchRootView: View {
             // Files kept on their own are enough to show: Nextcloud, say, gives Notebook no folders.
             if workspace.locations.isEmpty && workspace.keptFiles.isEmpty {
                 TouchWelcomeView(workspace: workspace)
-            } else if sizeClass == .compact {
-                PhoneBrowser(workspace: workspace)
             } else {
-                PadBrowser(workspace: workspace)
+                PhoneBrowser(workspace: workspace)
             }
         }
         .tint(Color.theme(Theme.accent))
         .copiedCapsule(workspace)
-        .onChange(of: sizeClass, initial: true) { _, size in workspace.showsPhoneScreens = size == .compact }
         .quickLookPreview($workspace.quickLookURL)
         .alert(conflictTitle, isPresented: Binding(get: { workspace.note?.conflict != nil }, set: { _ in }), presenting: workspace.note?.conflict) { _ in
             Button("Keep Both") { workspace.resolveConflict(.keepBoth) }
@@ -86,7 +80,7 @@ struct TouchRootView: View {
     }
 }
 
-/// The iPad's menu bar and keyboard shortcuts, as on the Mac, so that what ⌘K shows next to a command works here too.
+/// A hardware keyboard's shortcuts, as on the Mac, so that what ⌘K shows next to a command works here too.
 /// Bold and italic are the text view's own (⌘B, ⌘I).
 struct TouchCommands: Commands {
     let workspace: Workspace
@@ -118,16 +112,7 @@ struct TouchCommands: Commands {
             Button { workspace.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
-        // After the system's Show Sidebar (⌃⌘S), as on the Mac.
         CommandGroup(after: .sidebar) {
-            Button {
-                withAnimation(Theme.spring) { workspace.isOutlineVisible.toggle() }
-            } label: {
-                Label(workspace.isOutlineVisible ? "Hide Outline" : "Show Outline", systemImage: "sidebar.right")
-            }
-            .keyboardShortcut("i", modifiers: [.command, .control])
-            // The iPhone's screens, in a window as narrow as a phone, have it in the note's ⋯ menu instead.
-            .disabled(workspace.currentURL == nil || workspace.showsTodos || workspace.showsPhoneScreens)
             // The Finder's shortcut for its hidden files.
             Button { withAnimation { workspace.toggleAllHiddenFolders() } } label: {
                 Label(workspace.showsAllHiddenFolders ? "Hide Hidden Folders" : "Show Hidden Folders",
@@ -218,7 +203,7 @@ struct TouchWelcomeView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     point("folder", "Plain files", "Every note is a .md file. Move it in Files, open it anywhere.")
                     point("magnifyingglass", "Find anything", "Search finds names, notes, PDFs and text in pictures.")
-                    point("icloud", "On every device", "iCloud Drive keeps your iPhone, iPad and Mac in step.")
+                    point("icloud", "On every device", "iCloud Drive keeps your iPhone and Mac in step.")
                 }
                 .padding(.bottom, 24)
             }
@@ -238,7 +223,7 @@ struct TouchWelcomeView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
-                Button("Keep Notes on This \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")") {
+                Button("Keep Notes on This iPhone") {
                     workspace.addLocation(Workspace.onDeviceFolder)
                 }
                 .font(.subheadline)

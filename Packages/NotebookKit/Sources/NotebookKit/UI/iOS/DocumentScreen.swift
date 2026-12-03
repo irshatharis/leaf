@@ -3,15 +3,12 @@ import SwiftUI
 import UIKit
 
 /// A file on its own screen: a note in the editor, a PDF, picture or video as the system shows them, anything else
-/// in Quick Look. The iPhone pushes one for every file you open; the iPad shows one next to the sidebar.
+/// in Quick Look. The iPhone pushes one for every file you open.
 struct DocumentScreen: View {
     @Bindable var workspace: Workspace
     let url: URL
-    /// The iPad's: Back and Forward through what you opened, and the outline in the inspector.
-    var isInSplitView = false
     @State private var showsOutline = false
     @State private var exportedPDF: ExportedFile?
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var kind: FileKind { FileKind(url: url, isDirectory: false) }
     private var isNote: Bool { kind == .note }
@@ -25,7 +22,7 @@ struct DocumentScreen: View {
             // On a view of its own: a title of another kind makes that view anew, not the file's (a PDF being drawn on).
             .background { Color.clear.modifier(DocumentTitle(workspace: workspace, url: url, title: showsTitle ? name : "", isNote: isNote, hasMenu: !isFresh)) }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarRole(isInSplitView || !isNote ? .editor : .automatic)
+            .toolbarRole(isNote ? .automatic : .editor)
             .toolbar { toolbar }
             .sheet(isPresented: $showsOutline) {
                 NavigationStack {
@@ -47,8 +44,6 @@ struct DocumentScreen: View {
                                         set: { workspace.pdfEditing.showsOverview = $0 }),
                    onDismiss: { workspace.pdfEditing.overviewClosed() }) {
                 PageOverview(editing: workspace.pdfEditing)
-                    // On the iPad, room for a lecture's pages at a time.
-                    .presentationSizing(.page)
             }
             #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .notebookDebug)) { notification in
@@ -115,67 +110,20 @@ struct DocumentScreen: View {
     private var toolbar: some ToolbarContent {
         if isFresh {
             ToolbarItem(placement: .principal) {
-                NoteKindSwitch(workspace: workspace, kind: isNote ? .typed : .handwritten, isCompact: sizeClass == .compact)
+                NoteKindSwitch(workspace: workspace, kind: isNote ? .typed : .handwritten, isCompact: true)
             }
-        }
-        if isInSplitView {
-            ToolbarItemGroup(placement: .topBarLeading) {
-                // ⌘[ and ⌘] are the Go menu's.
-                Button { workspace.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
-                    .disabled(!workspace.canGoBack)
-                Button { workspace.goForward() } label: { Label("Forward", systemImage: "chevron.forward") }
-                    .disabled(!workspace.canGoForward)
-            }
-            // As on the Mac, in a circle of its own; while the sidebar shows, New Note is at its top.
-            if workspace.columnVisibility == .detailOnly {
-                ToolbarSpacer(.fixed, placement: .topBarLeading)
-                ToolbarItem(placement: .topBarLeading) {
-                    NewNoteButton(workspace: workspace, isProminent: false)
-                }
-            }
-        }
-        if isNote, isInSplitView {
-            // In the middle of the bar, as in Notes: the editor role puts secondary actions there on the iPad, and in its
-            // ••• where the bar is too narrow for them.
-            ToolbarItemGroup(placement: .secondaryAction) {
-                FormatMenu(editor: workspace.editor)
-                    .disabled(!isLoaded)
-                Button { workspace.editor.beginEditing(then: .checklist) } label: { Label("Checklist", systemImage: "checklist") }
-                    .disabled(!isLoaded)
-                TableButton(editor: workspace.editor)
-                    .disabled(!isLoaded)
-                AttachmentMenu(editor: workspace.editor)
-                    .disabled(!isLoaded)
-                DrawingButton(workspace: workspace)
-                    .disabled(!isLoaded)
-            }
-        } else if isNote, sizeClass == .regular {
-            ToolbarItemGroup(placement: .primaryAction) {
-                FormatMenu(editor: workspace.editor)
-                    .disabled(!isLoaded)
-                AttachmentMenu(editor: workspace.editor)
-                    .disabled(!isLoaded)
-                DrawingButton(workspace: workspace)
-                    .disabled(!isLoaded)
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            // Undo while drawing, as in Notes on the iPhone. The iPad's tool picker has Undo and Redo of its own, but
-            // not where it is narrow.
-            if isNote, workspace.isDrawing, sizeClass == .compact {
+            // Undo while drawing, as in Notes on the iPhone.
+            if isNote, workspace.isDrawing {
                 DrawingUndoButton(workspace: workspace)
             }
             if kind == .pdf {
                 // On, the pages are drawn on right there; off again, what was drawn is in the PDF.
                 let drawing = workspace.drawsOnPDF == url
                 if drawing, workspace.pdfEditing.pageCount > 0 {
-                    // Where it is narrow, one menu, which leaves room for Done Drawing.
-                    if sizeClass != .compact {
-                        Button { workspace.pdfEditing.showOverview() } label: { Label("All Pages", systemImage: "square.grid.2x2") }
-                    }
-                    PDFAddMenu(editing: workspace.pdfEditing, hasPage: sizeClass == .compact)
-                    if sizeClass != .compact { PDFPageMenu(editing: workspace.pdfEditing) }
+                    // One menu, which leaves room for Done Drawing.
+                    PDFAddMenu(editing: workspace.pdfEditing, hasPage: true)
                 }
                 Button { workspace.drawsOnPDF = drawing ? nil : url } label: {
                     Label(drawing ? "Done Drawing" : "Draw", systemImage: drawing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
@@ -183,12 +131,12 @@ struct DocumentScreen: View {
             } else if Markup.canMarkUp(kind) {
                 Button { Markup.open(url, workspace: workspace) } label: { Label("Markup", systemImage: "pencil.tip.crop.circle") }
             }
-            if !(kind == .pdf && workspace.drawsOnPDF == url && sizeClass == .compact) {
+            if !(kind == .pdf && workspace.drawsOnPDF == url) {
                 ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
             }
             moreMenu
         }
-        if isNote, workspace.isEditing || workspace.isDrawing, !isInSplitView {
+        if isNote, workspace.isEditing || workspace.isDrawing {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -199,18 +147,8 @@ struct DocumentScreen: View {
                 .buttonStyle(.glassProminent)
             }
         }
-        if isInSplitView {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    withAnimation(Theme.spring) { workspace.isOutlineVisible.toggle() }
-                } label: {
-                    Label(workspace.isOutlineVisible ? "Hide Outline" : "Show Outline", systemImage: "sidebar.right")
-                }
-            }
-        }
         // While drawing, the tool picker takes the bottom of the screen.
-        if isNote, !isInSplitView, sizeClass == .compact, !workspace.isEditing, !workspace.isDrawing {
+        if isNote, !workspace.isEditing, !workspace.isDrawing {
             ToolbarItem(placement: .bottomBar) {
                 Button { workspace.editor.beginEditing(then: .checklist) } label: { Label("Checklist", systemImage: "checklist") }
                     .disabled(!isLoaded)
@@ -235,9 +173,7 @@ struct DocumentScreen: View {
         AppMenuButton {
             if isNote {
                 MenuEntry("Find in Note", "magnifyingglass", keys: "⌘F", enabled: isLoaded) { workspace.editor.findInNote() }
-                if !isInSplitView {
-                    MenuEntry("Outline", "list.bullet.indent") { showsOutline = true }
-                }
+                MenuEntry("Outline", "list.bullet.indent") { showsOutline = true }
                 MenuEntry("Version History", "clock.arrow.circlepath", enabled: isLoaded) { workspace.browseVersions() }
                 MenuEntry.divider
                 // Kept on its own, without its folder: as in its row's menu (`FileActions`).
@@ -260,9 +196,7 @@ struct DocumentScreen: View {
                     MenuEntry("Delete", "trash", destructive: true) { workspace.trashAfterAsking(url) }
                 }
             } else {
-                if !isInSplitView {
-                    MenuEntry("Info", "info.circle") { showsOutline = true }
-                }
+                MenuEntry("Info", "info.circle") { showsOutline = true }
                 FileActions.entries(workspace, url)
             }
         } label: {
@@ -314,30 +248,6 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-/// The toolbar's Aa button: the Format panel the bar above the keyboard has, in a popover.
-struct FormatMenu: View {
-    let editor: EditorController
-    @State private var isShown = false
-
-    var body: some View {
-        Button {
-            // As Attach does: in a note you haven't put the caret in, the styles are for its last line.
-            editor.placeCaretForToolbar()
-            editor.beginEditing()
-            isShown = true
-        } label: {
-            Label("Format", systemImage: "textformat")
-        }
-        .popover(isPresented: $isShown) {
-            FormatPanelView(editor: editor) { isShown = false }
-                // Room for Title, Heading, Subheading and Body side by side in every typeface, SF Mono's the widest;
-                // at 390 Body was cut off.
-                .frame(width: 460)
-                .presentationCompactAdaptation(.popover)
-        }
-    }
 }
 
 /// Pictures for the page in view, and new pages, while drawing on a PDF; where it is narrow, the page's paper too.

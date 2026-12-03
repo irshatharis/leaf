@@ -61,11 +61,8 @@ public struct Location: Identifiable, Codable, Equatable, Sendable {
     }
 
     #if os(iOS)
-    /// On My iPhone or On My iPad, as the Files app calls the device.
-    @MainActor
-    static var onDeviceName: String {
-        UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
-    }
+    /// On My iPhone, as the Files app calls the device.
+    static let onDeviceName = "On My iPhone"
     #endif
 
     /// The name of a folder that is a place of its own in the Finder or the Files app, iCloud Drive or On My iPhone,

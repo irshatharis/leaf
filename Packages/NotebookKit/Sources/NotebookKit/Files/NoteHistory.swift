@@ -149,7 +149,7 @@ final class NoteHistory: @unchecked Sendable {
         #if os(macOS)
         let name = "Mac " + deviceID
         #else
-        let name = (UIDevice.current.userInterfaceIdiom == .pad ? "iPad " : "iPhone ") + deviceID
+        let name = "iPhone " + deviceID
         #endif
         known.withLock { $0 = name }
         return name

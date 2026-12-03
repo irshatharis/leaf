@@ -98,23 +98,16 @@ public final class Workspace: NSObject {
     /// Where to take a note opened from search once its text is there.
     @ObservationIgnored private var pendingPlace: (url: URL, place: NotePlace)?
     #if os(macOS)
-    /// The sidebar, shown or hidden as you left it. The iPad hides it for want of room, which isn't kept.
+    /// The sidebar, shown or hidden as you left it.
     var columnVisibility: NavigationSplitViewVisibility = UserDefaults.standard.object(forKey: "showsSidebar") as? Bool == false ? .detailOnly : .all {
         didSet { UserDefaults.standard.set(columnVisibility != .detailOnly, forKey: "showsSidebar") }
     }
-    #else
-    var columnVisibility: NavigationSplitViewVisibility = .all
-    #endif
     var isSidebarVisible: Bool {
         get { columnVisibility != .detailOnly }
         set { columnVisibility = newValue ? .all : .detailOnly }
     }
-    #if os(iOS)
-    /// The iPad's sidebar was put away for want of room, so it comes back once the window is wide again, also after the
-    /// window was as narrow as a phone and showed the iPhone's screens.
-    @ObservationIgnored var sidebarHiddenForWidth = false
     #endif
-    /// The outline of the open note, on the right. On the iPad it starts hidden, leaving the note the room.
+    /// The outline of the open note, on the right.
     var isOutlineVisible = UserDefaults.standard.object(forKey: "showsOutline") as? Bool ?? Workspace.showsOutlineAtFirst {
         didSet { UserDefaults.standard.set(isOutlineVisible, forKey: "showsOutline") }
     }
@@ -214,8 +207,6 @@ public final class Workspace: NSObject {
     var settingsRequest = 0
     var locationRequest = 0
     var newFolderRequest = 0
-    /// The window is as narrow as a phone and shows the iPhone's screens, which have no sidebar or outline to show.
-    var showsPhoneScreens = false
     /// The folder Import from Apple Notes puts the notes in, while the Files app's picker asks for them.
     var appleNotesImportFolder: URL?
     #endif

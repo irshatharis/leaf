@@ -13,7 +13,6 @@ final class SystemMenuTests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         app = XCUIApplication()
         app.launchArguments = ["-NotebookLibrary", "~/Documents/UITests-\(UUID().uuidString)", "-NotebookLibraryName", "Library",
                                "-NotebookDemo", "YES", "-NotebookTips", "hide", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -99,7 +98,7 @@ final class SystemMenuTests: XCTestCase {
     /// The ⋯ of the first screen (of the sidebar on the iPad), held: the finger slides down to Settings and lets go on it,
     /// as on any button's menu of the system's.
     func testHoldTheMoreButtonAndSlideToPick() {
-        let more = app.buttons[isPad ? "More for Notebook" : "More"].firstMatch
+        let more = app.buttons["More"].firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 20), app.debugDescription)
         more.tap()
         let settings = labelled("Settings")
@@ -155,8 +154,6 @@ final class SystemMenuTests: XCTestCase {
 
     // MARK: -
 
-    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
     /// The note Weekend, in the folder Personal: opened on the iPhone, unfolded in the iPad's sidebar.
     private func note() -> XCUIElement {
         let personal = labelled("Personal")
@@ -188,7 +185,7 @@ final class SystemMenuTests: XCTestCase {
 
     private func keepPicture(_ name: String) {
         guard let folder = ProcessInfo.processInfo.environment["MENU_SHOTS"] else { return }
-        let device = isPad ? "pad" : "phone"
+        let device = "phone"
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(device)-\(name).png"))
     }
 }

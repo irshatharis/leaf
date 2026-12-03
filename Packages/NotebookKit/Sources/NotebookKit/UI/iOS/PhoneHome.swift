@@ -1,10 +1,10 @@
 #if os(iOS)
 import SwiftUI
 
-/// To-dos at the top of the iPhone's first screen and the iPad's sidebar, with how many are due.
+/// To-dos at the top of the iPhone's first screen, with how many are due.
 struct HomeTodos: View {
     let workspace: Workspace
-    /// Shows To-dos: its own screen on the iPhone, next to the sidebar on the iPad.
+    /// Shows To-dos on its own screen.
     let open: () -> Void
 
     var body: some View {

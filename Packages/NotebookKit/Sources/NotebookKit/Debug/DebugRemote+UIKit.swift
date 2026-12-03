@@ -467,8 +467,6 @@ enum DebugRemote {
             log("title “\(editor.titleText)” editing \(editor.isEditingTitle) text \(editor.textView.isFirstResponder)")
         case "outline":
             workspace.isOutlineVisible.toggle()
-        case "sidebar":
-            workspace.columnVisibility = argument == "hide" ? .detailOnly : .all
         case "rename":
             // rename <name>: the open file; rename <file> > <name>: any file or folder.
             let parts = argument.components(separatedBy: " > ")

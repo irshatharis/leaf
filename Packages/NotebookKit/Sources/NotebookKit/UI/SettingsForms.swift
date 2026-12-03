@@ -32,12 +32,13 @@ struct TextSettings: View {
                     ForEach(Typography.Spacing.allCases) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                if showsWidth {
-                    Picker("Line width", selection: $settings.typography.width) {
-                        ForEach(Typography.Width.allCases) { Text($0.name).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                // On the iPhone the text is as wide as the screen, whatever the setting.
+                #if os(macOS)
+                Picker("Line width", selection: $settings.typography.width) {
+                    ForEach(Typography.Width.allCases) { Text($0.name).tag($0) }
                 }
+                .pickerStyle(.segmented)
+                #endif
             } footer: {
                 #if os(iOS)
                 Text("The text size you choose in the Settings app, under Display & Brightness, makes notes larger or smaller too, as it does in other apps.")
@@ -75,15 +76,6 @@ struct TextSettings: View {
         UIFont.preferredFont(forTextStyle: .body).pointSize
         #else
         NSFont.systemFontSize
-        #endif
-    }
-
-    /// On the iPhone the text is as wide as the screen, whatever the setting.
-    private var showsWidth: Bool {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom != .phone
-        #else
-        true
         #endif
     }
 }

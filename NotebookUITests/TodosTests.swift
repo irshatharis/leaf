@@ -171,7 +171,7 @@ final class TodosTests: XCTestCase {
 
     private func shot(_ name: String) {
         guard let folder = ProcessInfo.processInfo.environment["SHOTS"] else { return }
-        let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+        let device = "iphone"
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(device)-todos-\(name).png"))
     }
 }

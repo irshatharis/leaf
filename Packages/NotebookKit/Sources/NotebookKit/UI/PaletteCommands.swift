@@ -23,7 +23,7 @@ struct PaletteCommand: Identifiable {
     }
 }
 
-/// What ⌘K needs from the window it is in, which differs between the Mac and the iPad.
+/// What ⌘K needs from the window it is in, which differs between the Mac and the iPhone.
 struct PaletteActions {
     var openSettings: (_ tab: String?) -> Void
     var newFolder: () -> Void
@@ -200,22 +200,15 @@ extension Workspace {
         }
 
         let view = "View"
-        #if os(iOS)
-        let hasColumns = !showsPhoneScreens
-        #else
-        let hasColumns = true
-        #endif
-        if hasColumns {
-            list.append(PaletteCommand(id: "sidebar", title: isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", symbol: "sidebar.left", section: view,
-                                       keys: ["⌘", "B"]) { [self] in
-                withAnimation(Theme.slide) { isSidebarVisible.toggle() }
-            })
-            list.append(PaletteCommand(id: "outline", title: isOutlineVisible ? "Hide Outline" : "Show Outline", symbol: "sidebar.right", section: view,
-                                       keys: ["⇧", "⌘", "B"], keywords: ["inspector", "headings"]) { [self] in
-                withAnimation(Theme.slide) { isOutlineVisible.toggle() }
-            })
-        }
         #if os(macOS)
+        list.append(PaletteCommand(id: "sidebar", title: isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", symbol: "sidebar.left", section: view,
+                                   keys: ["⌘", "B"]) { [self] in
+            withAnimation(Theme.slide) { isSidebarVisible.toggle() }
+        })
+        list.append(PaletteCommand(id: "outline", title: isOutlineVisible ? "Hide Outline" : "Show Outline", symbol: "sidebar.right", section: view,
+                                   keys: ["⇧", "⌘", "B"], keywords: ["inspector", "headings"]) { [self] in
+            withAnimation(Theme.slide) { isOutlineVisible.toggle() }
+        })
         let header = NotebookSettings.shared.headerMode
         list.append(PaletteCommand(id: "header", title: header == .always ? "Show Header on Hover" : "Always Show Header",
                                    symbol: "menubar.rectangle", section: view,

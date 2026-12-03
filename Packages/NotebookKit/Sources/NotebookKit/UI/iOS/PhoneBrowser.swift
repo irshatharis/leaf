@@ -23,7 +23,7 @@ final class Page: Hashable {
     nonisolated func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
-/// The iPhone, and an iPad window too narrow for a sidebar: one folder per screen, as in the Files app, and a file
+/// The iPhone: one folder per screen, as in the Files app, and a file
 /// on a screen of its own. Search and a new note are at the bottom, as in Notes.
 struct PhoneBrowser: View {
     @Bindable var workspace: Workspace
@@ -44,7 +44,7 @@ struct PhoneBrowser: View {
                 }
         }
         .overlay {
-            // ⌘K, from a keyboard: an iPad window as narrow as a phone shows these screens too.
+            // ⌘K, from a keyboard.
             PaletteHost(workspace: workspace, actions: PaletteActions(
                 openSettings: { _ in workspace.settingsRequest += 1 },
                 newFolder: { newFolderIn = workspace.folderForNewNote ?? workspace.locations.first?.url },
