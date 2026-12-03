@@ -12,6 +12,7 @@ public struct NotebookScene: Scene {
         ReminderNotifications.activate()
         // Before the first frame, which would otherwise show the welcome screen until the locations are read.
         Workspace.shared.start()
+        LaunchProbe.startIfRequested(workspace: Workspace.shared)
     }
 
     public var body: some Scene {
