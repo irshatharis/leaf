@@ -9,7 +9,7 @@ enum LaunchProbe {
     private static var sawFrame = false
 
     static func startIfRequested(workspace: Workspace) {
-        guard UserDefaults.standard.bool(forKey: "NotebookLaunchProbe") else { return }
+        guard link == nil, !sawFrame, UserDefaults.standard.bool(forKey: "NotebookLaunchProbe") else { return }
         let target = Target(workspace: workspace)
         link = CADisplayLink(target: target, selector: #selector(Target.tick))
         link?.add(to: .main, forMode: .common)
