@@ -295,7 +295,6 @@ struct TouchSettings: View {
                 Section {
                     NavigationLink { TextSettings().navigationTitle("Text") } label: { Label("Text", systemImage: "textformat") }
                     NavigationLink { SidebarSettings().navigationTitle("Files") } label: { Label("Files", systemImage: "folder") }
-                    NavigationLink { WritingBarSettings() } label: { Label("Writing Bar", systemImage: "keyboard") }
                     if let folder = workspace.defaultFolder {
                         NavigationLink { DefaultFolderList(workspace: workspace) } label: {
                             LabeledContent("Default Folder", value: workspace.folderName(folder))
@@ -333,67 +332,6 @@ struct TouchSettings: View {
                 }
             }
             .folderImporter(isPresented: $addsLocation, workspace: workspace)
-        }
-    }
-}
-/// Which tools the bar above the keyboard has, and in what order.
-struct WritingBarSettings: View {
-    @Bindable private var settings = NotebookSettings.shared
-    /// Closes the list where it is a sheet of its own, opened from the bar.
-    var done: (() -> Void)?
-
-    private var others: [WritingTool] {
-        WritingTool.allCases.filter { $0.isAvailable && !settings.writingBarTools.contains($0) }
-    }
-
-    var body: some View {
-        List {
-            Section {
-                ForEach(settings.writingBarTools) { tool in
-                    Label(tool.name, systemImage: tool.symbol)
-                }
-                .onMove { settings.writingBarTools.move(fromOffsets: $0, toOffset: $1) }
-                .onDelete { settings.writingBarTools.remove(atOffsets: $0) }
-            } header: {
-                Text("In the Bar")
-            } footer: {
-                Text("The bar shows as many as fit; swipe it for the next page.")
-            }
-            if !others.isEmpty {
-                Section("More Tools") {
-                    ForEach(others) { tool in
-                        Button {
-                            withAnimation { settings.writingBarTools.append(tool) }
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: "plus.circle.fill")
-                                    .symbolRenderingMode(.multicolor)
-                                    .foregroundStyle(.green)
-                                    .font(.title3)
-                                Label(tool.name, systemImage: tool.symbol)
-                                    .foregroundStyle(.primary)
-                            }
-                        }
-                        .accessibilityLabel("Add \(tool.name)")
-                    }
-                }
-            }
-            Section {
-                Button("Reset to Default") {
-                    withAnimation { settings.writingBarTools = WritingTool.standard }
-                }
-                .disabled(settings.writingBarTools == WritingTool.standard)
-            }
-        }
-        .environment(\.editMode, .constant(.active))
-        .navigationTitle("Writing Bar")
-        .navigationBarTitleDisplayMode(done == nil ? .automatic : .inline)
-        .toolbar {
-            if let done {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: done)
-                }
-            }
         }
     }
 }

@@ -52,23 +52,15 @@ struct WritingBarLayout: Equatable {
 import SwiftUI
 import UIKit
 
-/// What the bar above the keyboard can hold. Which ones and in what order is yours to choose, in Settings › Writing
-/// Bar.
-enum WritingTool: String, CaseIterable, Identifiable {
+/// What the bar above the keyboard holds, in its order: what Notes has first, then the formatting, then lists and
+/// pictures.
+enum WritingTool: CaseIterable, Identifiable {
     case format, checklist, table, attach, drawing, link, undo, redo
     case bold, italic, strikethrough, highlight, code, quote
     case bulletedList, numberedList, outdent, indent
-    case camera, scanner, photos, files
-    case reminder
+    case camera, scanner
 
     var id: Self { self }
-
-    /// The bar as it comes: what Notes has first, then the formatting, then lists and pictures.
-    static let standard: [WritingTool] = [
-        .format, .checklist, .table, .attach, .drawing, .link, .undo, .redo,
-        .bold, .italic, .strikethrough, .highlight, .code, .quote,
-        .bulletedList, .numberedList, .outdent, .indent, .camera, .scanner,
-    ]
 
     var command: FormatCommand? {
         switch self {
@@ -93,8 +85,6 @@ enum WritingTool: String, CaseIterable, Identifiable {
         switch self {
         case .camera: .camera
         case .scanner: .scanner
-        case .photos: .photos
-        case .files: .files
         default: nil
         }
     }
@@ -107,21 +97,19 @@ enum WritingTool: String, CaseIterable, Identifiable {
         case .attach: return "Attach"
         case .drawing: return "Drawing"
         case .undo: return "Undo"
-        case .redo: return "Redo"
-        default: return "Remind Me"
+        default: return "Redo"
         }
     }
 
     var symbol: String {
         if let command { return command.symbol }
-        if let source { return source == .files ? "folder" : source.symbol }
+        if let source { return source.symbol }
         switch self {
         case .format: return "textformat"
         case .attach: return "paperclip"
         case .drawing: return "pencil.tip.crop.circle"
         case .undo: return "arrow.uturn.backward"
-        case .redo: return "arrow.uturn.forward"
-        default: return "bell"
+        default: return "arrow.uturn.forward"
         }
     }
 
@@ -238,8 +226,6 @@ final class WritingBar: UIView {
         edge.scrollView = editor.textView
         edge.edge = .bottom
         host.view.addInteraction(edge)
-        // Touch and hold the bar to change it. SwiftUI's context menu doesn't come up in the keyboard's window.
-        addInteraction(UIContextMenuInteraction(delegate: self))
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged), name: HardwareKeyboard.didChange, object: nil)
         editor.textView.registerForTraitChanges([UITraitHorizontalSizeClass.self]) { [weak self] (_: UITextView, _) in self?.keyboardChanged() }
     }
@@ -297,39 +283,6 @@ final class WritingBar: UIView {
     }
 }
 
-extension WritingBar: UIContextMenuInteractionDelegate {
-    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
-        UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            UIMenu(children: [
-                UIAction(title: "Edit Writing Bar…", image: UIImage(systemName: "slider.horizontal.3")) { _ in self?.editor?.editWritingBar() },
-            ])
-        })
-    }
-
-    /// The capsule lifts, not the strip around it.
-    func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying) -> UITargetedPreview? {
-        let width = Self.barWidth(for: bounds.width)
-        let capsule = CGRect(x: (bounds.width - width) / 2, y: Self.topGap, width: width, height: Self.barHeight)
-        let parameters = UIPreviewParameters()
-        parameters.visiblePath = UIBezierPath(roundedRect: capsule, cornerRadius: Self.barHeight / 2)
-        parameters.backgroundColor = .clear
-        return UITargetedPreview(view: self, parameters: parameters)
-    }
-}
-
-extension EditorController {
-    /// Settings › Writing Bar in a sheet over the note, from the bar's Edit button or touching and holding the bar.
-    func editWritingBar() {
-        guard let presenter = textView.window?.rootViewController?.topmostPresented else { return }
-        let host = UIHostingController(rootView: NavigationStack {
-            WritingBarSettings { [weak presenter] in presenter?.dismiss(animated: true) }
-        })
-        host.sheetPresentationController?.detents = [.medium(), .large()]
-        host.sheetPresentationController?.prefersGrabberVisible = true
-        presenter.present(host, animated: true)
-    }
-}
-
 /// Whether the bar is up above the keyboard, rather than coming up with it or going away.
 @MainActor
 @Observable
@@ -347,8 +300,7 @@ struct WritingBarView: View {
     var body: some View {
         GeometryReader { proxy in
             let wanted = CaretTool.tools(for: editor.caretContext)
-            // The tools, and Edit after the last of them.
-            let tools = NotebookSettings.shared.writingBarTools.filter(\.isAvailable).map(Optional.some) + [nil]
+            let tools = WritingTool.allCases.filter(\.isAvailable)
             let layout = WritingBarLayout(width: proxy.size.width, caretTools: wanted.count, tools: tools.count)
             let caretTools = Array(wanted.prefix(layout.caretCount))
             HStack(spacing: WritingBar.spacing) {
@@ -381,14 +333,12 @@ struct WritingBarView: View {
 
     /// The capsule of tools, a page at a time. One row of them, so a tool that moves to another page as the buttons
     /// for the caret come and go slides there rather than fading out on one page and in on the other.
-    private func tools(_ tools: [WritingTool?], layout: WritingBarLayout) -> some View {
+    private func tools(_ tools: [WritingTool], layout: WritingBarLayout) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
-                ForEach(tools, id: \.self) { tool in
-                    Group {
-                        if let tool { button(tool) } else { editButton }
-                    }
-                    .frame(width: layout.slotWidth)
+                ForEach(tools) { tool in
+                    button(tool)
+                        .frame(width: layout.slotWidth)
                 }
             }
             // The last page as wide as the others, so it pages as they do.
@@ -477,19 +427,6 @@ struct WritingBarView: View {
         }
     }
 
-    /// Which tools the bar has and in what order, as in Settings › Writing Bar.
-    private var editButton: some View {
-        Button { editor.editWritingBar() } label: {
-            Image(systemName: "slider.horizontal.3")
-                .writingBarSymbol()
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(.rect)
-                .accessibilityLabel("Edit Writing Bar")
-        }
-        .buttonStyle(.plain)
-    }
-
     private func icon(_ tool: WritingTool) -> some View {
         Image(systemName: tool.symbol)
             .writingBarSymbol()
@@ -507,7 +444,6 @@ struct WritingBarView: View {
         case .drawing: editor.beginDrawing()
         case .undo: editor.textView.undoManager?.undo()
         case .redo: editor.textView.undoManager?.redo()
-        case .reminder: editor.delegate?.editorShowReminder(editor)
         default: break
         }
     }
