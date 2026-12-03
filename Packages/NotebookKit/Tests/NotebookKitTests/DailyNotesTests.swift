@@ -286,5 +286,10 @@ final class DailyNotesTests: XCTestCase {
         XCTAssertEqual(workspace.currentURL?.lastPathComponent, "2026-11-02.md")
         let next = await workspace.openDailyNote(.next).value
         XCTAssertEqual(next?.lastPathComponent, "2026-11-18.md")
+        // Today's note, left empty, was deleted on the way back: after the last day there is today again.
+        workspace.open(library.appendingPathComponent("daily-notes/2026-11-29.md"))
+        let today = await workspace.openDailyNote(.next).value
+        XCTAssertEqual(today?.lastPathComponent, MomentFormat("YYYY-MM-DD").string(from: Date()) + ".md")
+        XCTAssertEqual(workspace.currentURL, today)
     }
 }

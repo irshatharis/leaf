@@ -87,8 +87,8 @@ extension Workspace {
         }
     }
 
-    /// Opens the nearest daily note before or after the one open, or today when another file is open. Nil, with a
-    /// beep, when there is none.
+    /// Opens the nearest daily note before or after the one open, or today when another file is open; after the last
+    /// one before today, today's. Nil, with a beep, when there is none.
     @discardableResult
     func openDailyNote(_ direction: DailyNotes.Direction) -> Task<URL?, Never> {
         guard let daily = dailyNotes else {
@@ -99,6 +99,8 @@ extension Workspace {
         return Task { [self] in
             let notes = await Task.detached(priority: .userInitiated) { daily.notes() }.value
             guard let url = DailyNotes.neighbor(of: day, direction, among: notes) else {
+                // Today's note left empty was deleted on the way back: it is made again.
+                if direction == .next, day < Calendar.current.startOfDay(for: Date()) { return await openTodaysNote().value }
                 beep()
                 return nil
             }
