@@ -384,6 +384,7 @@ public final class Workspace: NSObject {
             hidden = HiddenFolders()
             reminders = Reminders()
             #if os(iOS)
+            LocationStore.startAccessing(locations)
             followMovedFolder()
             #endif
             // Versions a year old go, also those of notes not written in since, and those of notes gone from the

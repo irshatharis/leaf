@@ -266,6 +266,18 @@ enum LocationStore {
         return (url.standardizedFileURL, fresh)
     }
 
+    #if os(iOS)
+    /// Access to the saved locations' folders, started before anything reads a file in them: a folder picked outside
+    /// the app's own, as in iCloud Drive, can't be read until then, and the note Leaf opens at launch wouldn't be found.
+    /// Resolving with no options is quick; where a folder moved is still the survey's to find (`resolve`).
+    static func startAccessing(_ locations: [Location]) {
+        for bookmark in locations.compactMap(\.bookmark) {
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: resolving, bookmarkDataIsStale: &stale) { startAccessing(url) }
+        }
+    }
+    #endif
+
     nonisolated static func startAccessing(_ url: URL) {
         accessing.withLock { accessing in
             guard !accessing.contains(url.path) else { return }
