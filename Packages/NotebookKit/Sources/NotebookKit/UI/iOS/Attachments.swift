@@ -1,5 +1,4 @@
 #if os(iOS)
-import PhotosUI
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -45,7 +44,7 @@ enum AttachmentSource: CaseIterable, Identifiable {
 /// note at the caret: pictures saved next to it in `.assets`, other files copied there, notes as links. Files come from
 /// the file browser as copies, so they are never linked where they are.
 @MainActor
-final class AttachmentPicker: NSObject, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate,
+final class AttachmentPicker: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate,
     VNDocumentCameraViewControllerDelegate, UIDocumentPickerDelegate {
     static let shared = AttachmentPicker()
     private weak var editor: EditorController?
@@ -59,16 +58,10 @@ final class AttachmentPicker: NSObject, PHPickerViewControllerDelegate, UIImageP
         note = editor.loadCount
         let controller: UIViewController
         switch source {
-        case .photos:
-            var configuration = PHPickerConfiguration()
-            configuration.filter = .images
-            configuration.selectionLimit = 0
-            let picker = PHPickerViewController(configuration: configuration)
-            picker.delegate = self
-            controller = picker
-        case .camera:
+        case .photos, .camera:
+            // UIKit's picker, not PhotosUI's: linked into Leaf, PhotosUI made every launch a second slower.
             let picker = UIImagePickerController()
-            picker.sourceType = .camera
+            picker.sourceType = source == .camera ? .camera : .photoLibrary
             picker.delegate = self
             controller = picker
         case .scanner:
@@ -92,28 +85,7 @@ final class AttachmentPicker: NSObject, PHPickerViewControllerDelegate, UIImageP
         editor.insertPictures(images)
     }
 
-    // MARK: - Photos
-
-    nonisolated func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-        Task { @MainActor in
-            picker.dismiss(animated: true)
-            var images: [UIImage] = []
-            for result in results where result.itemProvider.canLoadObject(ofClass: UIImage.self) {
-                if let image = await Self.loadImage(result.itemProvider) { images.append(image) }
-            }
-            insert(images)
-        }
-    }
-
-    nonisolated private static func loadImage(_ provider: NSItemProvider) async -> UIImage? {
-        await withCheckedContinuation { continuation in
-            provider.loadObject(ofClass: UIImage.self) { object, _ in
-                continuation.resume(returning: object as? UIImage)
-            }
-        }
-    }
-
-    // MARK: - Camera
+    // MARK: - Photos and camera
 
     nonisolated func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
         let image = info[.originalImage] as? UIImage
