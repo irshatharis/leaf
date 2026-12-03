@@ -166,6 +166,10 @@ enum DebugRemote {
         case "locations":
             // locations: each location's name and place, as Settings shows them.
             log("locations: " + workspace.locations.map { "\($0.name) (\($0.place)) \($0.path)" }.joined(separator: " | "))
+        case "cametofront":
+            // cametofront <days>: back in front that many days after the last time.
+            workspace.cameToFront(now: (workspace.lastInFront ?? Date()).addingTimeInterval((numbers.first ?? 1) * 86_400))
+            log("cametofront: \(workspace.currentURL?.lastPathComponent ?? "-")")
         case "newnote":
             workspace.newNote(title: argument.isEmpty ? nil : argument)
         case "defaultfolder":

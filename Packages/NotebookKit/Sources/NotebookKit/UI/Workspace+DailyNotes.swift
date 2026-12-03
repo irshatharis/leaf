@@ -35,6 +35,24 @@ extension Workspace {
     }
     #endif
 
+    /// Today's note as the first thing Leaf shows, as it starts: on the iPhone its screen is there in the first frame
+    /// (`firstNote`), and its text once it has been made.
+    func openTodaysNoteFirst(now: Date = Date()) {
+        guard let daily = dailyNotes else { return }
+        let today = openTodaysNote(now: now, unlessAnotherOpens: true)
+        showNothingUntil(Task { _ = await today.value }, opening: daily.url(for: now))
+    }
+
+    #if os(iOS)
+    /// Back in front on a later day than the last time, with a day's note on screen: today's opens in its place.
+    func cameToFront(now: Date = Date()) {
+        defer { lastInFront = now }
+        guard let last = lastInFront, Calendar.current.startOfDay(for: now) > last,
+              let url = currentURL, dailyNotes?.date(from: url) != nil else { return }
+        openTodaysNote(now: now)
+    }
+    #endif
+
     /// Opens today's note, making it first when there is none. Made after the changes to files asked for before it, so
     /// asking twice opens the one note. A note there already, with no change to files under way, opens at once: as Leaf
     /// starts, in the window's first frame. `unlessAnotherOpens`: as Leaf starts, a note made meanwhile isn't opened

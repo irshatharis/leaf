@@ -60,6 +60,7 @@ struct TouchRootView: View {
                 workspace.saveAll()
             case .inactive: workspace.saveAll()
             case .active:
+                workspace.cameToFront()
                 workspace.refresh()
                 // Back in front: a note that couldn't be written is tried again, and a copy kept meanwhile goes once
                 // it is.

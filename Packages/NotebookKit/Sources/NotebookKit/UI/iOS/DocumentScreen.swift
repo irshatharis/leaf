@@ -56,9 +56,10 @@ struct DocumentScreen: View {
             }
     }
 
-    /// The note's name shows in the bar once its title has scrolled up under it; other files always show theirs.
+    /// The note's name shows in the bar once its title has scrolled up under it, or while it is still being made as
+    /// Leaf starts; other files always show theirs.
     private var showsTitle: Bool {
-        !isNote || (isOpen && workspace.isTitleScrolledAway)
+        !isNote || (isOpen && workspace.isTitleScrolledAway) || workspace.firstNote == url
     }
 
     @ViewBuilder

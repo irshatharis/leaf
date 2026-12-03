@@ -440,7 +440,7 @@ struct DetailColumn: View {
                     default: QuickLookView(url: url).id(url)
                     }
                 }
-            } else if !workspace.isOpeningFirstNote {
+            } else if workspace.firstNote == nil {
                 EmptyState()
             }
         }

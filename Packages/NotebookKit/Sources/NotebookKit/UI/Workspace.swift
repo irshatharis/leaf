@@ -141,9 +141,11 @@ public final class Workspace: NSObject {
     /// Plain bookmarks to each location's folders, made when it was last looked at, for Quick Look (QuickLookAccess).
     @ObservationIgnored private var quickLookFolders: [UUID: [String: Data]] = [:]
     @ObservationIgnored private(set) var isStarted = false
-    /// The note opened as Leaf starts is still on its way (`showNothingUntil`).
-    private(set) var isOpeningFirstNote = false
+    /// The note opened as Leaf starts, still on its way (`showNothingUntil`).
+    private(set) var firstNote: URL?
     #if os(iOS)
+    /// When Leaf last came to the front (`cameToFront`).
+    @ObservationIgnored var lastInFront: Date?
     /// A new location's daily notes are being looked for (`findDailyNotes`).
     var isFindingDailyNotes = false
     #endif
@@ -438,8 +440,7 @@ public final class Workspace: NSObject {
         #endif
         if dailyNotes?.opensOnStartup == true {
             resolveKeptFiles(thenOpen: nil)
-            let today = openTodaysNote(unlessAnotherOpens: true)
-            showNothingUntil(Task { _ = await today.value })
+            openTodaysNoteFirst()
             return
         }
         // A kept file opens once its bookmark has given access to it again (`resolveKeptFiles`), at once if it can be
@@ -447,8 +448,8 @@ public final class Workspace: NSObject {
         let keptLast = last.map { URL(fileURLWithPath: $0) }.flatMap { isKept($0) ? $0 : nil }
         if let keptLast, FileManager.default.isReadableFile(atPath: keptLast.path) { open(keptLast) }
         let resolving = resolveKeptFiles(thenOpen: keptLast)
-        if keptLast != nil {
-            showNothingUntil(resolving)
+        if let keptLast {
+            showNothingUntil(resolving, opening: keptLast)
             return
         } else if let last, FileManager.default.fileExists(atPath: last) {
             open(URL(fileURLWithPath: last))
@@ -465,14 +466,14 @@ public final class Workspace: NSObject {
         }
     }
 
-    /// The note Leaf opens as it starts is on its way: the window shows nothing in its place until it is there, or
-    /// there is none after all, rather than No Note Open.
-    private func showNothingUntil(_ opening: Task<Void, Never>?) {
+    /// The note Leaf opens as it starts is on its way: the Mac's window shows nothing in its place until it is there,
+    /// or there is none after all, rather than No Note Open, and the iPhone its screen.
+    func showNothingUntil(_ opening: Task<Void, Never>?, opening url: URL) {
         guard let opening, currentURL == nil else { return }
-        isOpeningFirstNote = true
+        firstNote = url
         Task {
             await opening.value
-            isOpeningFirstNote = false
+            firstNote = nil
         }
     }
 

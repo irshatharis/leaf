@@ -30,6 +30,14 @@ struct PhoneBrowser: View {
     @State private var path: [Page] = []
     @State private var newFolderIn: URL?
 
+    init(workspace: Workspace) {
+        self.workspace = workspace
+        // In the first frame: the note open as Leaf starts, or on its way, with its folders behind it.
+        if let url = workspace.currentURL ?? workspace.firstNote {
+            _path = State(initialValue: folders(to: url) + [Page(url: url, isFolder: false)])
+        }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             HomeScreen(workspace: workspace, newFolderIn: $newFolderIn) { path.append($0) }
@@ -54,12 +62,12 @@ struct PhoneBrowser: View {
         .modifier(FileAlerts(workspace: workspace, newFolderIn: $newFolderIn))
         .background(alignment: .topLeading) { FileUndoFocus(workspace: workspace).frame(width: 0, height: 0) }
         .onChange(of: workspace.newFolderRequest) { _, _ in newFolderIn = workspace.folderForNewNote ?? workspace.locations.first?.url }
-        .onAppear {
-            // Back where you were: in the note you had open, with its folders behind it.
-            if let url = workspace.currentURL, path.isEmpty { path = folders(to: url) + [Page(url: url, isFolder: false)] }
-        }
         .onChange(of: path) { _, path in pathChanged(path) }
         .onChange(of: workspace.currentURL) { _, url in fileChanged(url) }
+        // The note on its way as Leaf started couldn't be opened after all: its screen goes.
+        .onChange(of: workspace.firstNote) { _, url in
+            if url == nil, let top = path.last, !top.isFolder, !top.isTodos, top.url != workspace.currentURL { path.removeLast() }
+        }
         .onChange(of: workspace.showsTodos) { _, shows in
             if shows, path.last?.isTodos != true { path.append(.todos(in: workspace.todosFolder)) }
         }
@@ -118,6 +126,12 @@ struct PhoneBrowser: View {
         }
         if let top = path.last, !top.isFolder, !top.isTodos {
             if top.url == url { return }
+            // From one day's note to another's, as a calendar turns its page: the same screen, so Back still goes to
+            // the folder.
+            if let daily = workspace.dailyNotes, daily.date(from: top.url) != nil, daily.date(from: url) != nil {
+                top.url = url
+                return
+            }
             // Renamed or moved (itself or a folder it is in): the same screen, under the new name.
             if let relocation = workspace.relocation, Self.relocated(top.url, relocation.from, relocation.to) == url {
                 top.url = url

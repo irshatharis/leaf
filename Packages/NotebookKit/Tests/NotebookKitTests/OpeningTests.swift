@@ -67,11 +67,11 @@ final class OpeningTests: XCTestCase {
         let workspace = Workspace()
         workspace.start()
         XCTAssertNil(workspace.currentURL)
-        XCTAssertTrue(workspace.isOpeningFirstNote, "nothing in the window rather than No Note Open")
+        XCTAssertEqual(workspace.firstNote, today, "nothing in the window rather than No Note Open")
         await changesDone(workspace)
         XCTAssertEqual(workspace.currentURL, today)
-        try await TestRun.wait { workspace.isOpeningFirstNote }
-        XCTAssertFalse(workspace.isOpeningFirstNote)
+        try await TestRun.wait { workspace.firstNote != nil }
+        XCTAssertNil(workspace.firstNote)
     }
 
     func testTheNoteOfLastTimeOutsideTheLocationsIsOpenWhenStartingReturns() async throws {
