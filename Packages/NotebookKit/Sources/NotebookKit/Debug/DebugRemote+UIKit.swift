@@ -106,10 +106,6 @@ enum DebugRemote {
             RunLoop.main.add(timer, forMode: .common)
         case "close":
             workspace.closeFile()
-        case "qlmarkup":
-            // qlmarkup [path]: the open file (or the one at path) in Quick Look's Markup, as Files and Preview have it;
-            // Done writes it over the file.
-            if let url = argument.isEmpty ? workspace.currentURL : url(argument) { Markup.open(url, workspace: workspace) }
         case "inkwidth":
             // inkwidth: how wide PencilKit draws a pen stroke of each point size, measured in its picture.
             func measure(_ width: CGFloat, force: CGFloat, ink: PKInk.InkType = .pen) -> String {
