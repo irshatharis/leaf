@@ -56,32 +56,6 @@ final class MarkupInkTests: XCTestCase {
         XCTAssertTrue(page.annotations.contains(where: MarkupDrawings.isNotebookInk))
     }
 
-    func testStrokesSavedOnTheIPadAreMarkupInkToo() throws {
-        let base = try Data(contentsOf: try blankPDF(pages: 2))
-        let made = try PDFPageWriter.make(PDFPlan(slots: [
-            PDFPlan.Slot(origin: .base(0), size: CGSize(width: 595, height: 842), content: PageContent(drawing: drawing)),
-            PDFPlan.Slot(origin: .base(1), size: CGSize(width: 595, height: 842)),
-        ]), base: base)
-        try keep(made, as: "iPad.pdf")
-        let entry = try XCTUnwrap(try notebookEntries(in: made).first)
-        XCTAssertEqual(entry.page, 0)
-        try assertMatchingCopy(entry)
-        // Saved again on the iPad and then on the Mac: the copy is made again each time, and still matches.
-        var again = try PDFPageWriter.make(PDFPlan(slots: [
-            PDFPlan.Slot(origin: .base(0), size: CGSize(width: 595, height: 842)),
-            PDFPlan.Slot(origin: .base(1), size: CGSize(width: 595, height: 842), content: PageContent(drawing: drawing)),
-        ]), base: made)
-        let url = folder.appendingPathComponent("Again.pdf")
-        try again.write(to: url)
-        try PDFInk.change(url) { _ in }
-        again = try Data(contentsOf: url)
-        let entries = try notebookEntries(in: again)
-        XCTAssertEqual(entries.map(\.page), [0, 1])
-        for entry in entries { try assertMatchingCopy(entry) }
-        // Completing what is complete changes nothing.
-        XCTAssertEqual(PDFMarkupEntries.completed(again), again)
-    }
-
     /// Apps that draw the stamp's look cut it off at the annotation's box. PencilKit draws a marker or a fountain pen
     /// narrower than the look does, so a box around PencilKit's strokes alone cut off their edges and ends.
     func testTheStampsBoxHoldsAllOfItsLook() throws {
@@ -487,7 +461,7 @@ final class MarkupInkTests: XCTestCase {
 
     private func readDocument(_ data: Data) throws -> PDFDocument {
         let document = try XCTUnwrap(PDFDocument(data: data))
-        MarkupDrawings.readInk(from: data, into: document)
+        MarkupDrawings.readInk(from: CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init), into: document)
         return document
     }
 

@@ -374,7 +374,6 @@ enum DemoLibrary {
 
         drawTorii(to: root.appendingPathComponent("Travel/.assets/torii.png"))
         drawRoute(to: root.appendingPathComponent("Travel/.assets/Getting to the ryokan drawing.png"))
-        DemoHandwriting.writeLecture(to: root.appendingPathComponent("University/Linear algebra/Lecture 4.pdf"))
         drawTorii(to: root.appendingPathComponent("Travel/ryokan.jpg"), jpeg: true)
         drawReceipt(to: root.appendingPathComponent("Travel/.assets/rail pass receipt.jpg"))
         makeScan(at: root.appendingPathComponent("Travel/Ryokan confirmation.pdf"), lines: [

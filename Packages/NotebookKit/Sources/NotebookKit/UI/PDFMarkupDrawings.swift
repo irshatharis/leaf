@@ -54,16 +54,6 @@ enum MarkupDrawings {
         }
     }
 
-    /// The pictures Notebook put on the page, with what they show, as read from the file.
-    static func pictures(on page: PDFPage) -> [PDFPicture] {
-        let images = (page as? DrawingPage)?.pictureImages ?? [:]
-        return PDFPictures.pictures(on: page).map { found in
-            var picture = found.picture
-            picture.image = images[picture.id]
-            return picture
-        }
-    }
-
     /// The strokes kept in an annotation, Markup's or Notebook's, and the box of the page they are measured in, from
     /// its top left. None for any other annotation, and for strokes Notebook can't place on the page.
     nonisolated static func strokes(in annotation: PDFAnnotation, on page: PDFPage) -> (drawing: PKDrawing, area: CGRect)? {
@@ -104,19 +94,6 @@ enum MarkupDrawings {
                 objc_setAssociatedObject(annotation, &inkKey, InkBox(left[match].ink, archive: left[match].archive, isNotebook: left[match].isNotebook), .OBJC_ASSOCIATION_RETAIN)
                 left.remove(at: match)
             }
-        }
-    }
-
-    /// The same for a document read from `data`.
-    nonisolated static func readInk(from data: Data, into document: PDFDocument) {
-        readInk(from: CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init), into: document)
-    }
-
-    /// A copy of a page keeps knowing the ink of its annotations.
-    nonisolated static func copyInk(from page: PDFPage, to copy: PDFPage) {
-        for (annotation, copied) in zip(page.annotations, copy.annotations) {
-            guard let ink = objc_getAssociatedObject(annotation, &inkKey) else { continue }
-            objc_setAssociatedObject(copied, &inkKey, ink, .OBJC_ASSOCIATION_RETAIN)
         }
     }
 

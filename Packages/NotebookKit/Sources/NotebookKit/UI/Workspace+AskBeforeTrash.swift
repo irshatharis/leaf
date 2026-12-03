@@ -42,7 +42,9 @@ extension Workspace {
         if documents.contains(where: { !$0.isLoaded || $0.conflict != nil || !$0.isEmpty }) { return true }
         // Open and emptied, with the old text still on disk until it is saved.
         if documents.contains(where: { !$0.isClosed }) { return false }
+        #if os(macOS)
         await PDFDrawingSession.save(atOrInside: url)
+        #endif
         return await Task.detached(priority: .userInitiated) { NoteContents.hasContent(url) }.value
     }
 

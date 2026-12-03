@@ -280,14 +280,7 @@ extension Workspace {
             if change.kind == .trash {
                 result = await throwAwayNow(source, asking: change.forGood ? nil : remembered)
             } else {
-                #if os(iOS)
-                // Drawn on in the PDF open now, saved or not yet: not as it was made. Looked at before the PDF closes,
-                // which ends its drawing.
-                let drawnOn = pdfEditing.session.map { FileNode.isSameOrInside($0.url, source) && $0.isTouched } == true
-                #else
-                let drawnOn = false
-                #endif
-                result = await throwAwayNow(source, asking: remembered, unlessAsMade: drawnOn ? nil : change.made)
+                result = await throwAwayNow(source, asking: remembered, unlessAsMade: change.made)
             }
             if result != nil { NoteHistory.shared.trash(source, as: remembered.history) }
         } else if let target, change.kind == (undoing ? .trash : .make) {

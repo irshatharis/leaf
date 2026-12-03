@@ -12,15 +12,7 @@ struct PDFPicture: Equatable, Sendable {
     var frame: CGRect
     /// Turned about its middle, clockwise as seen, in radians.
     var rotation: CGFloat = 0
-    /// The picture to write. None for one already in the file, whose picture is taken from there.
-    var image: PictureImage?
 
-    /// The same place and turn, which leaves its stamp as it is.
-    func isPlaced(like other: PDFPicture) -> Bool {
-        abs(frame.minX - other.frame.minX) < 0.01 && abs(frame.minY - other.frame.minY) < 0.01
-            && abs(frame.width - other.frame.width) < 0.01 && abs(frame.height - other.frame.height) < 0.01
-            && abs(rotation - other.rotation) < 0.0001
-    }
 }
 
 /// A picture as it goes into a PDF: JPEG, and the transparency of one that has some.
@@ -61,27 +53,6 @@ struct PictureImage: Equatable, Sendable {
     /// The longest side a picture keeps: as sharp as a whole page wide on a Retina screen, without the 12 megapixels
     /// of a photo.
     static let largestSide = 2048
-
-    /// From a picture's file: a JPEG that is upright and small enough is kept as it is, anything else drawn anew.
-    static func make(from data: Data) -> PictureImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
-        let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-        let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
-        let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
-        let model = properties[kCGImagePropertyColorModel] as? String
-        if CGImageSourceGetType(source) as String? == UTType.jpeg.identifier, orientation == 1, model == (kCGImagePropertyColorModelRGB as String),
-           width > 0, height > 0, max(width, height) <= largestSide, properties[kCGImagePropertyHasAlpha] as? Bool != true {
-            return PictureImage(jpeg: data, width: width, height: height)
-        }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: largestSide,
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return make(from: image)
-    }
 
     /// From pixels, at most `largestSide` across.
     static func make(from image: CGImage) -> PictureImage? {
@@ -135,12 +106,6 @@ enum PDFPictures {
         }
     }
 
-    /// `id=…;x=…;y=…;w=…;h=…;r=…`: nothing in it a PDF string would have to escape.
-    static func entry(for picture: PDFPicture) -> String {
-        func number(_ value: CGFloat) -> String { String(format: "%.3f", Double(value)) }
-        return "id=\(picture.id);x=\(number(picture.frame.minX));y=\(number(picture.frame.minY));w=\(number(picture.frame.width));h=\(number(picture.frame.height));r=\(String(format: "%.5f", Double(picture.rotation)))"
-    }
-
     static func parse(_ entry: String) -> PDFPicture? {
         var values: [String: String] = [:]
         for part in entry.split(separator: ";") {
@@ -161,79 +126,6 @@ enum PDFPictures {
         return picture.frame.applying(turn)
     }
 
-    /// A one-page PDF with a stamp for each picture, its look the JPEG itself. PDFKit writes the looks of the
-    /// annotations it makes as pictures without compression, many times the JPEG's size; one it read from a file keeps
-    /// its look. So the stamps are made here and carried over (`PDFPageWriter`). `crop` is the page's crop box, which
-    /// the carrier's page has too.
-    static func carrier(_ pictures: [PDFPicture], crop: CGRect) -> Data {
-        func number(_ value: CGFloat) -> String { String(format: "%.4f", Double(value)) }
-        var objects: [Data] = []
-        func add(_ object: Data) -> Int {
-            objects.append(object)
-            return objects.count
-        }
-        func add(_ text: String) -> Int { add(Data(text.utf8)) }
-        func stream(_ dictionary: String, _ data: Data) -> Data {
-            var object = Data("<< \(dictionary) /Length \(data.count) >>\nstream\n".utf8)
-            object.append(data)
-            object.append(Data("\nendstream".utf8))
-            return object
-        }
-        // 1 catalog, 2 pages, 3 page; the annotations after.
-        _ = add("<< /Type /Catalog /Pages 2 0 R >>")
-        _ = add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
-        _ = add("") // the page, once its annotations are known
-        var annotations: [Int] = []
-        for picture in pictures {
-            guard let image = picture.image else { continue }
-            var mask = ""
-            if let alpha = image.alpha, let deflated = zlib(alpha) {
-                let maskNumber = add(stream("/Type /XObject /Subtype /Image /Width \(image.width) /Height \(image.height) /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode", deflated))
-                mask = " /SMask \(maskNumber) 0 R"
-            }
-            let imageNumber = add(stream("/Type /XObject /Subtype /Image /Width \(image.width) /Height \(image.height) /ColorSpace /\(image.isGray ? "DeviceGray" : "DeviceRGB") /BitsPerComponent 8 /Filter /DCTDecode\(mask)", image.jpeg))
-            // In the PDF's space, y up: the box it takes, and the picture turned in its middle.
-            let box = bounds(of: picture)
-            let rect = CGRect(x: crop.minX + box.minX, y: crop.maxY - box.maxY, width: box.width, height: box.height)
-            let angle = -picture.rotation
-            // Its corners a little round, as the canvas shows them.
-            let (w, h) = (picture.frame.width / 2, picture.frame.height / 2)
-            let r = min(4, w, h), k = r * 0.5523
-            let corners = [
-                "\(number(-w + r)) \(number(-h)) m \(number(w - r)) \(number(-h)) l",
-                "\(number(w - r + k)) \(number(-h)) \(number(w)) \(number(-h + r - k)) \(number(w)) \(number(-h + r)) c \(number(w)) \(number(h - r)) l",
-                "\(number(w)) \(number(h - r + k)) \(number(w - r + k)) \(number(h)) \(number(w - r)) \(number(h)) c \(number(-w + r)) \(number(h)) l",
-                "\(number(-w + r - k)) \(number(h)) \(number(-w)) \(number(h - r + k)) \(number(-w)) \(number(h - r)) c \(number(-w)) \(number(-h + r)) l",
-                "\(number(-w)) \(number(-h + r - k)) \(number(-w + r - k)) \(number(-h)) \(number(-w + r)) \(number(-h)) c h W n",
-            ]
-            let content = ([
-                "q 1 0 0 1 \(number(box.width / 2)) \(number(box.height / 2)) cm",
-                "\(number(cos(angle))) \(number(sin(angle))) \(number(-sin(angle))) \(number(cos(angle))) 0 0 cm",
-            ] + corners + [
-                "\(number(picture.frame.width)) 0 0 \(number(picture.frame.height)) \(number(-w)) \(number(-h)) cm",
-                "/Im1 Do Q",
-            ]).joined(separator: "\n")
-            let form = add(stream("/Type /XObject /Subtype /Form /BBox [0 0 \(number(box.width)) \(number(box.height))] /Resources << /XObject << /Im1 \(imageNumber) 0 R >> >>", Data(content.utf8)))
-            let annotation = add("<< /Type /Annot /Subtype /Stamp /Rect [\(number(rect.minX)) \(number(rect.minY)) \(number(rect.maxX)) \(number(rect.maxY))] /F 4 /NotebookPicture (\(entry(for: picture))) /AP << /N \(form) 0 R >> >>")
-            annotations.append(annotation)
-        }
-        objects[2] = Data("<< /Type /Page /Parent 2 0 R /MediaBox [\(number(crop.minX)) \(number(crop.minY)) \(number(crop.maxX)) \(number(crop.maxY))] /Annots [\(annotations.map { "\($0) 0 R" }.joined(separator: " "))] >>".utf8)
-        var pdf = Data("%PDF-1.7\n%\u{E2}\u{E3}\u{CF}\u{D3}\n".utf8)
-        var offsets: [Int] = []
-        for (index, object) in objects.enumerated() {
-            offsets.append(pdf.count)
-            pdf.append(Data("\(index + 1) 0 obj\n".utf8))
-            pdf.append(object)
-            pdf.append(Data("\nendobj\n".utf8))
-        }
-        let table = pdf.count
-        var trailer = "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
-        for offset in offsets { trailer += String(format: "%010d 00000 n \n", offset) }
-        trailer += "trailer\n<< /Size \(objects.count + 1) /Root 1 0 R >>\nstartxref\n\(table)\n%%EOF\n"
-        pdf.append(Data(trailer.utf8))
-        return pdf
-    }
-
     /// The pictures of the pictures Notebook put in a PDF, by their ids, read from the file's own objects: PDFKit
     /// doesn't hand out an annotation's look. A JPEG comes out as it went in.
     static func images(in document: CGPDFDocument, pages: Set<Int>? = nil) -> [String: PictureImage] {
@@ -246,13 +138,6 @@ enum PDFPictures {
                   let image = firstImage(in: normal, depth: 0) else { return }
             found[picture.id] = image
         }
-        return found
-    }
-
-    /// The ids of the pictures Notebook put in a PDF, without what they show.
-    static func ids(in document: CGPDFDocument) -> Set<String> {
-        var found: Set<String> = []
-        forEachPicture(in: document, pages: nil) { _, picture in found.insert(picture.id) }
         return found
     }
 
@@ -332,20 +217,5 @@ enum PDFPictures {
         var value: CGPDFStringRef?
         guard CGPDFDictionaryGetString(dictionary, key, &value), let value, let text = CGPDFStringCopyTextString(value) else { return nil }
         return text as String
-    }
-
-    /// Deflated with zlib's header and checksum, as a PDF's FlateDecode wants it (`NSData`'s zlib has neither).
-    static func zlib(_ data: Data) -> Data? {
-        guard let deflated = try? (data as NSData).compressed(using: .zlib) as Data else { return nil }
-        var result = Data([0x78, 0x9C])
-        result.append(deflated)
-        var a: UInt32 = 1, b: UInt32 = 0
-        for byte in data {
-            a = (a + UInt32(byte)) % 65521
-            b = (b + a) % 65521
-        }
-        let checksum = (b << 16) | a
-        result.append(contentsOf: [UInt8(checksum >> 24), UInt8((checksum >> 16) & 0xFF), UInt8((checksum >> 8) & 0xFF), UInt8(checksum & 0xFF)])
-        return result
     }
 }

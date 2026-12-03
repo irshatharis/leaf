@@ -182,8 +182,6 @@ public final class Workspace: NSObject {
     private(set) var revealRequest: (url: URL, select: Bool, id: UUID)?
     /// A new folder to name, or a file to rename, asked for in an alert.
     var renaming: URL?
-    /// The PDF drawn on, while the pen above it is on: its pages, for the Page menu.
-    let pdfEditing = PDFEditing()
     /// The file shown in Quick Look over everything.
     var quickLookURL: URL?
     /// Something that couldn't be done, for an alert.
@@ -1637,11 +1635,6 @@ public final class Workspace: NSObject {
         if let folder = todosFolder { todosFolder = fix(folder) }
         relocation = (old.standardizedFileURL, new.standardizedFileURL, UUID())
         if let current = currentURL { currentURL = fix(current) }
-        #if os(iOS)
-        // The pen stays on over a PDF renamed or moved while you write in it, once what was drawn is written there
-        // (`PDFDrawingSession.isWriting`).
-        if let drawn = drawsOnPDF { drawsOnPDF = fix(drawn) }
-        #endif
         // A file deleted while its rename was under way stays out of the lists under its new name.
         if !leaving.isEmpty { leaving = Dictionary(leaving.map { (fix($0.key), $0.value) }, uniquingKeysWith: +) }
         // Else ⌘N would make the folder again under its old name, for the note.
@@ -1924,7 +1917,9 @@ public final class Workspace: NSObject {
         let document = noteMoving(with: url)
         // What notes there are writing is written where they are still, and what was drawn in PDFs there.
         let documents = await NoteDocument.beginMoving(url)
+        #if os(macOS)
         let drawings = await PDFDrawingSession.beginMoving(url)
+        #endif
         let result = await Task.detached(priority: .userInitiated) { () -> (url: URL, listing: FileNode.Listing?)? in
             let renamed = fileName ? FileOperations.rename(url, toFileName: name, presenter: document) : FileOperations.rename(url, to: name, presenter: document)
             guard let renamed else { return nil }
@@ -1934,12 +1929,17 @@ public final class Workspace: NSObject {
         }.value
         guard let renamed = result?.url else {
             NoteDocument.endMoving(documents, from: url, to: nil)
+            #if os(macOS)
             PDFDrawingSession.endMoving(drawings, from: url, to: nil)
+            #endif
             let shown = fileName && isNote ? (name as NSString).deletingPathExtension : name
             report("The name “\(shown)” is already taken.", "Please choose a different name.")
             return nil
         }
-        moved(url, to: renamed, listing: result?.listing, document: document, documents: documents, drawings: drawings)
+        #if os(macOS)
+        PDFDrawingSession.endMoving(drawings, from: url, to: renamed)
+        #endif
+        moved(url, to: renamed, listing: result?.listing, document: document, documents: documents)
         if undoing {
             takeBackLinks(change?.links, from: url, to: renamed)
         } else if let links {
@@ -1976,7 +1976,9 @@ public final class Workspace: NSObject {
         let links = undoing ? nil : linkSnapshot()
         let document = noteMoving(with: url)
         let documents = await NoteDocument.beginMoving(url)
+        #if os(macOS)
         let drawings = await PDFDrawingSession.beginMoving(url)
+        #endif
         let name = fileName ?? url.lastPathComponent
         let result = await Task.detached(priority: .userInitiated) { () -> (url: URL, listing: FileNode.Listing?, assets: (names: Set<String>, renamed: Bool)?)? in
             // Read before it moves only when that is quick: a note still in iCloud would have to come down first.
@@ -1991,7 +1993,9 @@ public final class Workspace: NSObject {
         }.value
         guard let result else {
             NoteDocument.endMoving(documents, from: url, to: nil)
+            #if os(macOS)
             PDFDrawingSession.endMoving(drawings, from: url, to: nil)
+            #endif
             beep()
             return nil
         }
@@ -2004,7 +2008,10 @@ public final class Workspace: NSObject {
                 FileOperations.cleanUpAssets(in: source, candidates: assets.names)
             }
         }
-        self.moved(url, to: moved, listing: result.listing, document: document, documents: documents, drawings: drawings)
+        #if os(macOS)
+        PDFDrawingSession.endMoving(drawings, from: url, to: moved)
+        #endif
+        self.moved(url, to: moved, listing: result.listing, document: document, documents: documents)
         // A picture whose name another had there came under a name of its own: the open note takes in what it says now.
         if result.assets?.renamed == true { document?.presentedItemDidChange() }
         if undoing {
@@ -2031,11 +2038,9 @@ public final class Workspace: NSObject {
     }
 
     /// A file Notebook renamed or moved, followed everywhere: by the notes open in it (`documents`, the main window's
-    /// `document` among them) and the PDFs drawn on there (`drawings`), by what remembers files by their address, and
-    /// in the sidebar, at once.
-    private func moved(_ old: URL, to new: URL, listing: FileNode.Listing?, document: NoteDocument?, documents: [NoteDocument], drawings: [PDFDrawingSession]) {
+    /// `document` among them), by what remembers files by their address, and in the sidebar, at once.
+    private func moved(_ old: URL, to new: URL, listing: FileNode.Listing?, document: NoteDocument?, documents: [NoteDocument]) {
         NoteDocument.endMoving(documents, from: old, to: new)
-        PDFDrawingSession.endMoving(drawings, from: old, to: new)
         #if os(macOS)
         sidebar?.follow(from: old, to: new)
         #endif
@@ -2228,7 +2233,9 @@ public final class Workspace: NSObject {
         // What was typed in notes there goes along to the Trash, rather than coming back where they were, and what
         // was drawn in PDFs there, a save under way too: Undo of a new handwritten note looks at it as written.
         await NoteDocument.save(atOrInside: url)
+        #if os(macOS)
         await PDFDrawingSession.save(atOrInside: url)
+        #endif
         let trashed = await Task.detached(priority: .userInitiated, operation: { FileOperations.moveToTrash(url) }).value
         guard trashed.done else { return trashed }
         thrownAway(url)
@@ -2282,7 +2289,9 @@ public final class Workspace: NSObject {
     func deleteNow(_ url: URL) async -> (done: Bool, place: URL?) {
         if let current = currentURL, FileNode.isSameOrInside(current, url) { closeThrownAway() }
         await NoteDocument.save(atOrInside: url)
+        #if os(macOS)
         await PDFDrawingSession.save(atOrInside: url)
+        #endif
         let deleted = await Task.detached(priority: .userInitiated, operation: { FileOperations.delete(url) }).value
         if deleted.done { thrownAway(url) }
         return deleted

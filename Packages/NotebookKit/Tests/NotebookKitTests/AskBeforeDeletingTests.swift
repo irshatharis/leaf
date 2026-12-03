@@ -200,40 +200,33 @@ final class AskBeforeDeletingTests: XCTestCase {
         XCTAssertFalse(NoteContents.hasContent(folder))
     }
 
-    /// Written as Notebook writes them.
+    /// A handwritten note as Notebook on the iPad made them: a page of paper, its marker the only annotation on it.
     func testWhatIsInAHandwrittenNote() throws {
-        let size = PaperSize.a4.size
         let made = papers.appendingPathComponent("Untitled.pdf")
-        try XCTUnwrap(NotebookPaper.document(.lined, size: size)).write(to: made)
+        let document = PDFDocument()
+        document.insert(PDFPage(), at: 0)
+        let page = try XCTUnwrap(document.page(at: 0))
+        let marker = PDFAnnotation(bounds: CGRect(x: 0, y: 0, width: 1, height: 1), forType: .stamp, withProperties: nil)
+        marker.setValue("lined" as NSString, forAnnotationKey: NotebookPaper.key)
+        page.addAnnotation(marker)
+        XCTAssertTrue(document.write(to: made))
         XCTAssertFalse(NoteContents.hasContent(made), "only its paper")
-        let base = try Data(contentsOf: made)
 
-        let point = PKStrokePoint(location: CGPoint(x: 60, y: 100), timeOffset: 0, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
-        let next = PKStrokePoint(location: CGPoint(x: 160, y: 120), timeOffset: 0.1, size: CGSize(width: 3, height: 3), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
-        let stroke = PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: [point, next], creationDate: Date()))
-        let written = try PDFPageWriter.make(PDFPlan(slots: [
-            PDFPlan.Slot(origin: .base(0), size: size, content: PageContent(drawing: PKDrawing(strokes: [stroke]))),
-        ]), base: base)
-        try written.write(to: made)
+        page.addAnnotation(PDFAnnotation(bounds: CGRect(x: 60, y: 100, width: 100, height: 20), forType: .ink, withProperties: nil))
+        XCTAssertTrue(document.write(to: made))
         XCTAssertTrue(NoteContents.hasContent(made), "written on")
 
-        let erased = try PDFPageWriter.make(PDFPlan(slots: [
-            PDFPlan.Slot(origin: .base(0), size: size, content: PageContent(drawing: PKDrawing())),
-        ]), base: written)
-        try erased.write(to: made)
-        XCTAssertFalse(NoteContents.hasContent(made), "all of it erased")
-
-        let longer = try PDFPageWriter.make(PDFPlan(slots: [
-            PDFPlan.Slot(origin: .base(0), size: size),
-            PDFPlan.Slot(origin: .new, paper: .dotted, size: size),
-        ]), base: base)
-        try longer.write(to: made)
+        page.removeAnnotation(page.annotations.last!)
+        document.insert(PDFPage(), at: 1)
+        XCTAssertTrue(document.write(to: made))
         XCTAssertTrue(NoteContents.hasContent(made), "a page added")
     }
 
     func testAPDFThatIsNoNoteCountsAsAFile() throws {
         let pdf = papers.appendingPathComponent("Paper.pdf")
-        try XCTUnwrap(PDFDocument(data: NotebookPaper.pageData(.lined, size: PaperSize.a4.size))).write(to: pdf)
+        let document = PDFDocument()
+        document.insert(PDFPage(), at: 0)
+        XCTAssertTrue(document.write(to: pdf))
         XCTAssertFalse(NoteContents.hasContent(pdf))
     }
 

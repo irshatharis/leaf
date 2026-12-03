@@ -73,7 +73,12 @@ extension Workspace {
                     askForReminder(url)
                 })
             }
-            if (isLoaded && NoteSyntax(url: url) != .plain) || currentPDF != nil {
+            #if os(macOS)
+            let canDraw = (isLoaded && NoteSyntax(url: url) != .plain) || currentPDF != nil
+            #else
+            let canDraw = isLoaded && NoteSyntax(url: url) != .plain
+            #endif
+            if canDraw {
                 list.append(PaletteCommand(id: "draw", title: isDrawingInFront ? "Stop Drawing" : "Drawing", symbol: "pencil.tip.crop.circle", section: section,
                                            keywords: ["sketch", "pencil", "handwriting", "markup", "annotate"]) { [self] in
                     toggleDrawing()

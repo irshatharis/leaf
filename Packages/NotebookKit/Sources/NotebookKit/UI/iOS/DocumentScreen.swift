@@ -19,7 +19,7 @@ struct DocumentScreen: View {
 
     var body: some View {
         content
-            // On a view of its own: a title of another kind makes that view anew, not the file's (a PDF being drawn on).
+            // On a view of its own: a title of another kind makes that view anew, not the file's.
             .background { Color.clear.modifier(DocumentTitle(workspace: workspace, url: url, title: showsTitle ? name : "", isNote: isNote)) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(isNote ? .automatic : .editor)
@@ -39,11 +39,6 @@ struct DocumentScreen: View {
                 ShareSheet(items: [file.url])
                     .presentationDetents([.medium, .large])
                     .ignoresSafeArea()
-            }
-            .sheet(isPresented: Binding(get: { workspace.pdfEditing.showsOverview && workspace.drawsOnPDF == url },
-                                        set: { workspace.pdfEditing.showsOverview = $0 }),
-                   onDismiss: { workspace.pdfEditing.overviewClosed() }) {
-                PageOverview(editing: workspace.pdfEditing)
             }
             #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .notebookDebug)) { notification in
@@ -89,8 +84,7 @@ struct DocumentScreen: View {
                 }
             }
         case .pdf:
-            PDFFileView(url: url, find: workspace.find(in: url), isDrawing: workspace.drawsOnPDF == url, report: { workspace.report($0, $1) },
-                        editing: workspace.pdfEditing)
+            PDFFileView(url: url, find: workspace.find(in: url))
                 .id(url)
         case .image: PictureFileView(url: url).id(url)
         case .video: VideoFileView(url: url).id(url)
@@ -107,22 +101,10 @@ struct DocumentScreen: View {
             if isNote, workspace.isDrawing {
                 DrawingUndoButton(workspace: workspace)
             }
-            if kind == .pdf {
-                // On, the pages are drawn on right there; off again, what was drawn is in the PDF.
-                let drawing = workspace.drawsOnPDF == url
-                if drawing, workspace.pdfEditing.pageCount > 0 {
-                    // One menu, which leaves room for Done Drawing.
-                    PDFAddMenu(editing: workspace.pdfEditing, hasPage: true)
-                }
-                Button { workspace.drawsOnPDF = drawing ? nil : url } label: {
-                    Label(drawing ? "Done Drawing" : "Draw", systemImage: drawing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
-                }
-            } else if Markup.canMarkUp(kind) {
+            if Markup.canMarkUp(kind) {
                 Button { Markup.open(url, workspace: workspace) } label: { Label("Markup", systemImage: "pencil.tip.crop.circle") }
             }
-            if !(kind == .pdf && workspace.drawsOnPDF == url) {
-                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
-            }
+            ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
             moreMenu
         }
         if isNote, workspace.isEditing || workspace.isDrawing {
@@ -235,63 +217,6 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-/// Pictures for the page in view, and new pages, while drawing on a PDF; where it is narrow, the page's paper too.
-struct PDFAddMenu: View {
-    let editing: PDFEditing
-    var hasPage = false
-
-    var body: some View {
-        AppMenuButton {
-            for source in AttachmentSource.available {
-                MenuEntry(source == .files ? "Choose File" : source.name, source == .files ? "folder" : source.symbol) { editing.addPictures(from: source) }
-            }
-            MenuEntry.divider
-            if hasPage {
-                MenuEntry("All Pages", "square.grid.2x2") { editing.showOverview() }
-                PDFPageMenu.entries(editing)
-            } else {
-                PDFPageMenu.papers("Add Page", "doc.badge.plus") { editing.addPage($0) }
-            }
-        } label: {
-            Label("Add", systemImage: "plus")
-        }
-    }
-}
-
-/// The page in view: a page after it, its paper, and taking it out.
-struct PDFPageMenu: View {
-    let editing: PDFEditing
-
-    var body: some View {
-        AppMenuButton {
-            Self.entries(editing)
-        } label: {
-            Label("Page", systemImage: "doc.on.doc")
-        }
-    }
-
-    @MenuContent
-    static func entries(_ editing: PDFEditing) -> [MenuEntry] {
-        MenuEntry.section("Page \(editing.pageIndex + 1) of \(editing.pageCount)")
-        papers("Add Page After", "doc.badge.plus") { editing.addPage($0) }
-        // Only paper Notebook made: under a page of another PDF is what it shows.
-        if let paper = editing.paper {
-            papers("Paper", "doc.richtext", checked: paper) { editing.changePaper(to: $0) }
-        }
-        MenuEntry.divider
-        MenuEntry("Delete Page", "trash", enabled: editing.pageCount >= 2, destructive: true) { editing.deletePage() }
-    }
-
-    /// A submenu of the papers, for a new page or a handwritten note; the one a page has ticked.
-    static func papers(_ title: String, _ symbol: String, checked: PaperStyle? = nil, action: @escaping (PaperStyle) -> Void) -> MenuEntry {
-        .submenu(title, symbol) {
-            for paper in PaperStyle.allCases {
-                MenuEntry(paper.name, paper.symbol, checked: paper == checked) { action(paper) }
-            }
-        }
-    }
 }
 
 /// The pencil, as in Notes: draws in the note, in the drawing at the caret or a new one; filled while drawing.

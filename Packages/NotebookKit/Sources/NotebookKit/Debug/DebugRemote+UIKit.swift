@@ -106,115 +106,10 @@ enum DebugRemote {
             RunLoop.main.add(timer, forMode: .common)
         case "close":
             workspace.closeFile()
-        case "pdfpen":
-            // pdfpen [off]: the pen above the open PDF, on or off.
-            workspace.drawsOnPDF = argument == "off" ? nil : workspace.currentURL
-        case "pdfaddpage":
-            // pdfaddpage [paper] [end]: Add Page after the page in view (or at the end), of the paper given.
-            let words = argument.split(separator: " ").map(String.init)
-            let paper = words.compactMap(PaperStyle.init(rawValue:)).first
-            if words.contains("end") { workspace.pdfEditing.session?.addPage(paper) } else if let paper { workspace.pdfEditing.addPage(paper) } else { workspace.pdfEditing.session?.addPage(nil, after: workspace.pdfEditing.pageIndex) }
-        case "pdfpaper":
-            // pdfpaper <paper>: other paper for the page in view.
-            if let paper = PaperStyle(rawValue: argument) { workspace.pdfEditing.changePaper(to: paper) }
-        case "pdfdeletepage":
-            // pdfdeletepage [n]: Delete Page, of the page in view or of page n (counted from 1), as the overview does.
-            if let number = numbers.first { workspace.pdfEditing.deletePage(at: Int(number) - 1) } else { workspace.pdfEditing.deletePage() }
-        case "pdfoverview":
-            // pdfoverview [off]: All Pages, the page overview.
-            if argument == "off" { workspace.pdfEditing.showsOverview = false } else { workspace.pdfEditing.showOverview() }
-        case "pdfmovepage":
-            // pdfmovepage <from> <to>: a page dragged to another place in the overview, counted from 1.
-            if numbers.count >= 2 { workspace.pdfEditing.movePage(at: Int(numbers[0]) - 1, to: Int(numbers[1]) - 1) }
-        case "pdfduplicatepage":
-            // pdfduplicatepage [n]: Duplicate, of page n (counted from 1) or the page in view.
-            workspace.pdfEditing.duplicatePage(at: numbers.first.map { Int($0) - 1 } ?? workspace.pdfEditing.pageIndex)
-        case "pdfoverviewscroll":
-            // pdfoverviewscroll [seconds]: All Pages scrolled to the end and back over that long (4 s), a step every
-            // frame as a finger would, and how smooth it was: the frames, the longest one and the time lost to slow ones.
-            func find(_ view: UIView) -> UICollectionView? {
-                (view as? UICollectionView).flatMap { $0.accessibilityIdentifier == "All Pages" ? $0 : nil } ?? view.subviews.lazy.compactMap(find).first
-            }
-            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-            guard let grid = windows.lazy.compactMap(find).first else { log("pdfoverviewscroll: no All Pages"); break }
-            ScrollMeter.run(grid, seconds: numbers.first ?? 4) { log("pdfoverviewscroll: \($0)") }
-        case "pdfgotopage":
-            // pdfgotopage <n>: a page tapped in the overview.
-            if let number = numbers.first { workspace.pdfEditing.goToPage(at: Int(number) - 1) }
-        case "pdfthumb":
-            // pdfthumb <n> <path>: the overview's picture of page n, 300 points wide, as a PNG at path.
-            let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
-            guard words.count == 2, let session = workspace.pdfEditing.session, let number = Int(words[0]) else { break }
-            let pages = session.pages
-            guard pages.indices.contains(number - 1) else { break }
-            let path = (words[1] as NSString).expandingTildeInPath
-            Task { @MainActor in
-                let image = await session.thumbnail(of: pages[number - 1], width: 300, scale: 2)
-                try? image?.pngData()?.write(to: URL(fileURLWithPath: path))
-                log("pdfthumb \(number): \(image.map { "\($0.size.width)x\($0.size.height)" } ?? "none") → \(path)")
-            }
-        case "pdfpicture":
-            // pdfpicture [transparent]: a picture on the page in view, as from the photo library: a JPEG photo, or a
-            // PNG with see-through parts.
-            let size = CGSize(width: 1200, height: 800)
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            format.opaque = argument != "transparent"
-            let picture = UIGraphicsImageRenderer(size: size, format: format).image { context in
-                if argument == "transparent" {
-                    UIColor.systemOrange.setFill()
-                    UIBezierPath(ovalIn: CGRect(x: 200, y: 100, width: 800, height: 600)).fill()
-                } else {
-                    for row in 0..<8 {
-                        for column in 0..<12 {
-                            UIColor(hue: CGFloat(row * 12 + column) / 96, saturation: 0.55, brightness: 0.9, alpha: 1).setFill()
-                            context.fill(CGRect(x: column * 100, y: row * 100, width: 100, height: 100))
-                        }
-                    }
-                }
-            }
-            let data = argument == "transparent" ? picture.pngData() : picture.jpegData(compressionQuality: 0.85)
-            if let data, let image = PictureImage.make(from: data) { workspace.pdfEditing.session?.insert([image]) }
-        case "pdfrotate":
-            // pdfrotate <radians>: turns the first picture on the page in view.
-            workspace.pdfEditing.session?.debugRotateFirstPicture(by: CGFloat(numbers.first ?? 0.3))
-        case "pdfsave":
-            workspace.pdfEditing.session?.save()
-        case "pdfstroke":
-            // pdfstroke x y x y …: a pen stroke on the page in view, in page points from the crop box's top left.
-            let points = stride(from: 0, to: numbers.count - 1, by: 2).map { CGPoint(x: numbers[$0], y: numbers[$0 + 1]) }
-            workspace.pdfEditing.session?.debugStroke(through: points)
         case "qlmarkup":
             // qlmarkup [path]: the open file (or the one at path) in Quick Look's Markup, as Files and Preview have it;
             // Done writes it over the file.
             if let url = argument.isEmpty ? workspace.currentURL : url(argument) { Markup.open(url, workspace: workspace) }
-        case "pdfdeletepicture":
-            // pdfdeletepicture: the first picture on the page in view taken off, as the lasso's Delete does.
-            workspace.pdfEditing.session?.debugDeletePicture()
-        case "pdfundo":
-            workspace.pdfEditing.session?.undo.undo()
-        case "pdfredo":
-            workspace.pdfEditing.session?.undo.redo()
-        case "pdffinger":
-            // pdffinger: a finger draws on the PDF's pages, as before any Apple Pencil was used.
-            workspace.pdfEditing.session?.debugFingerDraws()
-        case "pdfpages":
-            // pdfpages: the pages of the PDF drawn on, the one in view and its paper, and what is in the file.
-            let editing = workspace.pdfEditing
-            editing.update()
-            var line = "pdfpages: \(editing.pageCount) pages, in view \(editing.pageIndex + 1), paper \(editing.paper?.rawValue ?? "none"), unsaved \(editing.session?.hasUnsavedChanges ?? false), undo \(editing.session?.undo.undoActionName ?? "")"
-            if let url = workspace.currentURL, let document = PDFDocument(url: url) {
-                MarkupDrawings.readInk(from: CGPDFDocument(url as CFURL), into: document)
-                line += " | file: \(document.pageCount) pages, " + (0..<document.pageCount).map { index in
-                    guard let page = document.page(at: index) else { return "?" }
-                    let strokes = page.annotations.compactMap { MarkupDrawings.strokes(in: $0, on: page)?.drawing.strokes.count }.reduce(0, +)
-                    let pictures = PDFPictures.pictures(on: page).map { "\(Int($0.picture.frame.minX)),\(Int($0.picture.frame.minY)) \(Int($0.picture.frame.width))x\(Int($0.picture.frame.height)) r\(String(format: "%.2f", $0.picture.rotation))" }
-                    return "[\(NotebookPaper.style(of: page)?.rawValue ?? "-") \(Int(page.bounds(for: .cropBox).width))x\(Int(page.bounds(for: .cropBox).height)) strokes \(strokes) pictures \(pictures)]"
-                }.joined(separator: " ")
-                line += " size \((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1)"
-            }
-            log(line)
-            if let session = editing.session { log("pdfpages session: " + session.debugCanvases) }
         case "inkwidth":
             // inkwidth: how wide PencilKit draws a pen stroke of each point size, measured in its picture.
             func measure(_ width: CGFloat, force: CGFloat, ink: PKInk.InkType = .pen) -> String {
@@ -886,52 +781,6 @@ extension EditorController {
         guard let hit = hitTest(point) else { return DebugRemote.log("nothing at \(point)") }
         DebugRemote.log("tap \(hit)")
         handleTap(hit, at: point)
-    }
-}
-
-/// Scrolls a scroll view to its end and back, a step every frame, and says how long the frames took: a frame that
-/// takes longer than it should is one the main thread was busy for.
-@MainActor
-private final class ScrollMeter: NSObject {
-    private static var running: ScrollMeter?
-    private let scrollView: UIScrollView
-    private let seconds: Double
-    private let done: (String) -> Void
-    private var start: CFTimeInterval?
-    private var last: CFTimeInterval?
-    private var frames: [Double] = []
-    private var expected = 1.0 / 60
-
-    private init(_ scrollView: UIScrollView, seconds: Double, done: @escaping (String) -> Void) {
-        self.scrollView = scrollView
-        self.seconds = seconds
-        self.done = done
-    }
-
-    static func run(_ scrollView: UIScrollView, seconds: Double, done: @escaping (String) -> Void) {
-        let meter = ScrollMeter(scrollView, seconds: seconds, done: done)
-        running = meter
-        CADisplayLink(target: meter, selector: #selector(tick(_:))).add(to: .main, forMode: .common)
-    }
-
-    @objc private func tick(_ link: CADisplayLink) {
-        if let last { frames.append(link.timestamp - last) }
-        last = link.timestamp
-        expected = link.targetTimestamp - link.timestamp
-        let start = start ?? link.timestamp
-        self.start = start
-        let time = (link.timestamp - start) / seconds
-        let inset = scrollView.adjustedContentInset
-        let end = max(scrollView.contentSize.height + inset.bottom - scrollView.bounds.height, -inset.top)
-        let way = time < 0.5 ? time * 2 : max(0, 2 - time * 2)
-        scrollView.contentOffset.y = -inset.top + (end + inset.top) * way
-        guard time >= 1 else { return }
-        link.invalidate()
-        let slow = frames.filter { $0 > expected * 1.5 }
-        let lost = frames.reduce(0) { $0 + max(0, $1 - expected) }
-        done(String(format: "%d frames of %.1f ms, longest %.1f ms, %d slow, %.0f ms lost (%.0f ms/s)", frames.count, expected * 1000,
-                    (frames.max() ?? 0) * 1000, slow.count, lost * 1000, lost * 1000 / seconds))
-        Self.running = nil
     }
 }
 #endif
