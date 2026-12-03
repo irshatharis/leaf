@@ -85,6 +85,21 @@ final class TodoTagsTests: XCTestCase {
         XCTAssertTrue(workspace.tagSuggestions("personal").isEmpty, "written out already")
     }
 
+    /// A `#tag` typed in a to-do's words is found before the caret, and a tag picked takes its place, with a space
+    /// after it, the caret past the space.
+    func testATagTypedInAToDosWordsIsPickedInPlace() async throws {
+        let workspace = try await makeWorkspace()
+        let item = try XCTUnwrap(workspace.todos.items.first { $0.todo.text == "Renew passport" })
+        let editing = TodoEditing(workspace: workspace, item: item)
+        editing.title = "Renew passport #si"
+        XCTAssertEqual(editing.typedTag?.query, "si")
+        let anchor = try XCTUnwrap(editing.typedTag?.anchor)
+        editing.pickTag("sintj", at: anchor)
+        XCTAssertEqual(editing.title, "Renew passport #sintj ")
+        XCTAssertNil(editing.typedTag, "the caret is past the tag")
+        editing.end()
+    }
+
     // MARK: - Giving and taking
 
     func testTagsGivenTakenAndSwappedInTheNote() async throws {

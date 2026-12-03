@@ -51,17 +51,11 @@ final class TodoTagSuggestions {
         panel.close()
     }
 
-    /// The tag picked in place of the name typed, the rest of the word with it, and a space after it.
     private func pick(_ suggestion: LinkSuggestion, in editing: TodoEditing) {
         guard let anchor else { return close() }
-        let title = editing.title as NSString
-        var end = anchor
-        while end < title.length, NoteTags.isNameCharacter(title.character(at: end)) { end += 1 }
-        let spaced = end < title.length && NoteTags.isSpace(title.character(at: end))
         close()
         dismissed = anchor
-        editing.title = title.replacingCharacters(in: NSRange(location: anchor, length: end - anchor), with: suggestion.insert + (spaced ? "" : " "))
-        editing.move(to: .title, caret: anchor + (suggestion.insert as NSString).length + 1)
+        editing.pickTag(suggestion.insert, at: anchor)
     }
 }
 #endif

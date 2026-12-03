@@ -215,6 +215,25 @@ final class TodoEditing {
         }
     }
 
+    // MARK: - Tags
+
+    /// The tag being typed before the caret in the words, if any: where its name starts, after its `#`, and what is
+    /// typed of it.
+    var typedTag: (anchor: Int, query: String)? {
+        let caret = title.utf16.distance(from: title.startIndex, to: Self.caret(in: title, selection(of: .title)))
+        return NoteTags.typing(in: title as NSString, caret: caret, lineStart: 0)
+    }
+
+    /// A tag picked in place of the name typed from `anchor`, the rest of the word with it, and a space after it.
+    func pickTag(_ name: String, at anchor: Int) {
+        let words = title as NSString
+        var end = anchor
+        while end < words.length, NoteTags.isNameCharacter(words.character(at: end)) { end += 1 }
+        let spaced = end < words.length && NoteTags.isSpace(words.character(at: end))
+        title = words.replacingCharacters(in: NSRange(location: anchor, length: end - anchor), with: name + (spaced ? "" : " "))
+        move(to: .title, caret: anchor + (name as NSString).length + 1)
+    }
+
     private func words(of field: TodoFocus) -> String {
         switch field {
         case .title: title

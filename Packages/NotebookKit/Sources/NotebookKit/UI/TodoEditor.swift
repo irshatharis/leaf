@@ -389,7 +389,8 @@ struct TodoChip: View {
 /// Reminders' buttons above the keyboard while a to-do is edited, laid out as the bar in a note is: across the screen
 /// in a capsule of glass, its day, its time and its place, each a grey symbol until it is set and then what it is set
 /// to, in the accent colour as the note's pills show it. Then a sub-to-do, and in a line under the words, moving that
-/// line out or in. At the right end, on its own, the button that hides the keyboard, which is done.
+/// line out or in. While a `#tag` is typed in the words, the tags it can become take their place, as in Reminders. At
+/// the right end, on its own, the button that hides the keyboard, which is done.
 ///
 /// A tap on the day, the time or the place turns the bar into a field to type it in, grown out of the bar's glass,
 /// with the choices on glass above it: the keyboard stays up throughout, and goes back to the to-do after.
@@ -413,11 +414,19 @@ struct TodoKeyboardBar: View {
                 if let kind = editing.picking {
                     picker(kind, due: schedule.due, place: schedule.place)
                 } else {
-                    // The values in words while they fit; a place's name gives way first, then the day and the time.
-                    ViewThatFits(in: .horizontal) {
-                        buttons(due: schedule.due, place: schedule.place, words: [.day, .time, .place])
-                        buttons(due: schedule.due, place: schedule.place, words: [.day, .time])
-                        buttons(due: schedule.due, place: schedule.place, words: [])
+                    Group {
+                        if let typed = focus == .title ? editing.typedTag : nil,
+                           case let tags = editing.workspace.tagSuggestions(typed.query), !tags.isEmpty {
+                            tagButtons(tags, at: typed.anchor)
+                        } else {
+                            // The values in words while they fit; a place's name gives way first, then the day and the
+                            // time.
+                            ViewThatFits(in: .horizontal) {
+                                buttons(due: schedule.due, place: schedule.place, words: [.day, .time, .place])
+                                buttons(due: schedule.due, place: schedule.place, words: [.day, .time])
+                                buttons(due: schedule.due, place: schedule.place, words: [])
+                            }
+                        }
                     }
                     .padding(.horizontal, 6)
                     .frame(maxWidth: .infinity)
@@ -481,6 +490,30 @@ struct TodoKeyboardBar: View {
                 button("Move In", symbol: "increase.indent") { withAnimation(Theme.spring) { editing.indent(id) } }
             }
         }
+    }
+
+    /// The tags a `#tag` being typed can become, best first: a tap puts one in its place.
+    private func tagButtons(_ tags: [LinkSuggestion], at anchor: Int) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 4) {
+                ForEach(tags, id: \.title) { tag in
+                    Button { editing.pickTag(tag.insert, at: anchor) } label: {
+                        Text("#" + tag.title)
+                            .font(.system(size: 15, weight: .medium))
+                            .lineLimit(1)
+                            .padding(.horizontal, 12)
+                            .frame(height: 34)
+                            .background(Capsule().fill(Color.theme(Theme.accent).opacity(0.13)))
+                            .foregroundStyle(Color.theme(Theme.accent))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Tag " + tag.title)
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .scrollIndicators(.hidden)
+        .transition(.opacity)
     }
 
     /// A slot of the bar. A value set is on a tint of its colour, in words as long as it takes; the other buttons share
