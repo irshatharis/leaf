@@ -1,9 +1,6 @@
 import CoreGraphics
 import Foundation
 import PDFKit
-#if os(iOS)
-import UIKit
-#endif
 
 /// The paper of a handwritten note's pages: lines, squares or dots, drawn into the page itself as thin lines, so that
 /// every PDF app shows them exactly as Notebook does and nothing in another app can pick them up or delete them. A
@@ -32,38 +29,6 @@ public enum PaperStyle: String, CaseIterable, Identifiable, Sendable {
         case .dotted: "circle.grid.3x3"
         case .cornell: "rectangle.split.1x2"
         }
-    }
-}
-
-/// A note to write in: typed, a Markdown file, or handwritten, a PDF of paper.
-public enum NoteKind: String, CaseIterable, Identifiable, Sendable {
-    case typed, handwritten
-
-    public var id: String { rawValue }
-    public var name: String { self == .typed ? "Typed" : "Handwritten" }
-    public var symbol: String { self == .typed ? "text.alignleft" : "pencil.and.scribble" }
-}
-
-/// What New Note makes: always one kind, or either, asked each time.
-public enum NewNoteKind: String, CaseIterable, Identifiable, Sendable {
-    case ask, typed, handwritten
-
-    public var id: String { rawValue }
-    public var name: String {
-        switch self {
-        case .ask: "Ask Each Time"
-        case .typed: "Typed Note"
-        case .handwritten: "Handwritten Note"
-        }
-    }
-
-    /// Asked on the iPad, where you write as much as type; a typed note on the iPhone and the Mac.
-    @MainActor static var standard: NewNoteKind {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad ? .ask : .typed
-        #else
-        .typed
-        #endif
     }
 }
 

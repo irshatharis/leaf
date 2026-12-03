@@ -209,7 +209,7 @@ final class PDFDrawingSession: NSObject, @preconcurrency PDFPageOverlayViewProvi
         guard let view, let document = view.document, document.pageCount > 0 else { return }
         let after = min(index ?? document.pageCount - 1, document.pageCount - 1)
         guard let before = document.page(at: after) else { return }
-        let style = paper ?? self.paper(of: before) ?? NotebookSettings.shared.paper
+        let style = paper ?? self.paper(of: before) ?? .lined
         let size = before.bounds(for: .cropBox).size
         guard let page = NotebookPaper.page(style, size: size) else { return }
         origins.add(HeldPage(page), paper: style, size: size)

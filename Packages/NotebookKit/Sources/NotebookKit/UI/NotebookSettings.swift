@@ -170,21 +170,7 @@ public final class NotebookSettings {
         didSet { UserDefaults.standard.set(todoGrouping.rawValue, forKey: "todoGrouping") }
     }
 
-    /// What New Note makes on iPhone and iPad: a typed note, a handwritten one, or either, asked each time.
-    public var newNoteKind: NewNoteKind {
-        didSet { UserDefaults.standard.set(newNoteKind.rawValue, forKey: "newNoteKind") }
-    }
-
-    /// The paper of a new handwritten note's pages, and their size.
-    public var paper: PaperStyle {
-        didSet { UserDefaults.standard.set(paper.rawValue, forKey: "paper") }
-    }
-    public var paperSize: PaperSize {
-        didSet { UserDefaults.standard.set(paperSize.rawValue, forKey: "paperSize") }
-    }
-
-    /// A note left with no text in it, or only spaces and empty lines, goes to the Trash; a new handwritten one left
-    /// without anything written in it goes away again, as if it had never been made. Kept under the key of when only
+    /// A note left with no text in it, or only spaces and empty lines, goes to the Trash. Kept under the key of when only
     /// new notes went, so a switch turned off stays off.
     public var deletesEmptyNotes: Bool {
         didSet { UserDefaults.standard.set(deletesEmptyNotes, forKey: "deletesEmptyNewNotes") }
@@ -270,9 +256,6 @@ public final class NotebookSettings {
         deletesEmptyNotes = defaults.object(forKey: "deletesEmptyNewNotes") as? Bool ?? true
         // Not `as? Bool`: given on the command line, as the UI tests do, it is text.
         asksBeforeDeletingNotes = defaults.object(forKey: "asksBeforeDeletingNotes") == nil || defaults.bool(forKey: "asksBeforeDeletingNotes")
-        newNoteKind = NewNoteKind(rawValue: defaults.string(forKey: "newNoteKind") ?? "") ?? .standard
-        paper = PaperStyle(rawValue: defaults.string(forKey: "paper") ?? "") ?? .lined
-        paperSize = PaperSize(rawValue: defaults.string(forKey: "paperSize") ?? "") ?? .regional
         showsTodos = defaults.object(forKey: "showsTodos") as? Bool ?? true
         dailyNotes = defaults.data(forKey: "dailyNotes").flatMap { try? JSONDecoder().decode(DailyNotes.self, from: $0) }
         todoGrouping = TodoGrouping(rawValue: defaults.string(forKey: "todoGrouping") ?? "") ?? .tag

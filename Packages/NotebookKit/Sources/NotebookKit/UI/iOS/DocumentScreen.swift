@@ -20,7 +20,7 @@ struct DocumentScreen: View {
     var body: some View {
         content
             // On a view of its own: a title of another kind makes that view anew, not the file's (a PDF being drawn on).
-            .background { Color.clear.modifier(DocumentTitle(workspace: workspace, url: url, title: showsTitle ? name : "", isNote: isNote, hasMenu: !isFresh)) }
+            .background { Color.clear.modifier(DocumentTitle(workspace: workspace, url: url, title: showsTitle ? name : "", isNote: isNote)) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(isNote ? .automatic : .editor)
             .toolbar { toolbar }
@@ -61,15 +61,9 @@ struct DocumentScreen: View {
             }
     }
 
-    /// The note's name shows in the bar once its title has scrolled up under it; other files always show theirs. A new
-    /// note with nothing in it yet shows Typed and Handwritten there instead.
+    /// The note's name shows in the bar once its title has scrolled up under it; other files always show theirs.
     private var showsTitle: Bool {
-        !isFresh && (!isNote || (isOpen && workspace.isTitleScrolledAway))
-    }
-
-    /// A new note made a moment ago with nothing in it yet, which can still become the other kind.
-    private var isFresh: Bool {
-        isOpen && workspace.freshNote.map { FileNode.samePath($0, url) } == true
+        !isNote || (isOpen && workspace.isTitleScrolledAway)
     }
 
     @ViewBuilder
@@ -108,11 +102,6 @@ struct DocumentScreen: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if isFresh {
-            ToolbarItem(placement: .principal) {
-                NoteKindSwitch(workspace: workspace, kind: isNote ? .typed : .handwritten, isCompact: true)
-            }
-        }
         ToolbarItemGroup(placement: .primaryAction) {
             // Undo while drawing, as in Notes on the iPhone.
             if isNote, workspace.isDrawing {
@@ -219,11 +208,9 @@ private struct DocumentTitle: ViewModifier {
     let url: URL
     let title: String
     let isNote: Bool
-    /// Rename, for a file's name; not while a new note shows Typed and Handwritten in its place.
-    let hasMenu: Bool
 
     func body(content: Content) -> some View {
-        if isNote || !hasMenu {
+        if isNote {
             content.navigationTitle(title)
         } else {
             content

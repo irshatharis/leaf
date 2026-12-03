@@ -203,7 +203,8 @@ final class AskBeforeDeletingTests: XCTestCase {
     /// Written as Notebook writes them.
     func testWhatIsInAHandwrittenNote() throws {
         let size = PaperSize.a4.size
-        let made = try XCTUnwrap(FileOperations.createHandwrittenNote(in: papers, paper: .lined, size: size)).url
+        let made = papers.appendingPathComponent("Untitled.pdf")
+        try XCTUnwrap(NotebookPaper.document(.lined, size: size)).write(to: made)
         XCTAssertFalse(NoteContents.hasContent(made), "only its paper")
         let base = try Data(contentsOf: made)
 

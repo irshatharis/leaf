@@ -119,11 +119,6 @@ struct PhoneBrowser: View {
         }
         if let top = path.last, !top.isFolder, !top.isTodos {
             if top.url == url { return }
-            // A new note switched to the other kind: the one it was goes, and this one takes its screen.
-            if workspace.replacesScreen {
-                top.url = url
-                return
-            }
             // Renamed or moved (itself or a folder it is in): the same screen, under the new name.
             if let relocation = workspace.relocation, Self.relocated(top.url, relocation.from, relocation.to) == url {
                 top.url = url
@@ -362,11 +357,6 @@ struct FolderScreen: View {
                     if settings.showsTodos {
                         MenuEntry("Show To-dos", "checklist") { workspace.showTodos(in: page.url) }
                         MenuEntry.divider
-                    }
-                    MenuEntry.submenu("New Handwritten Note", "pencil.and.scribble") {
-                        for paper in PaperStyle.allCases {
-                            MenuEntry(paper.name, paper.symbol) { workspace.newHandwrittenNote(in: page.url, paper: paper) }
-                        }
                     }
                     MenuEntry("New Folder", "folder.badge.plus") { newFolderIn = page.url }
                     MenuEntry("Import from Apple Notes", "square.and.arrow.down.on.square") { workspace.appleNotesImportFolder = page.url }

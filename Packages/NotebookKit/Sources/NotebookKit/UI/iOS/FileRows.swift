@@ -239,11 +239,6 @@ enum FileActions {
         let isKept = workspace.isKept(url)
         if isFolder {
             MenuEntry("New Note", "square.and.pencil") { workspace.newNote(in: url) }
-            MenuEntry.submenu("New Handwritten Note", "pencil.and.scribble") {
-                for paper in PaperStyle.allCases {
-                    MenuEntry(paper.name, paper.symbol) { workspace.newHandwrittenNote(in: url, paper: paper) }
-                }
-            }
             if let newFolder {
                 MenuEntry("New Folder", "folder.badge.plus") { newFolder(url) }
             }

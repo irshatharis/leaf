@@ -109,9 +109,6 @@ enum DebugRemote {
         case "pdfpen":
             // pdfpen [off]: the pen above the open PDF, on or off.
             workspace.drawsOnPDF = argument == "off" ? nil : workspace.currentURL
-        case "newhandwritten":
-            // newhandwritten [paper]: New Handwritten Note, of the paper given or Settings' paper.
-            workspace.newHandwrittenNote(paper: PaperStyle(rawValue: argument))
         case "pdfaddpage":
             // pdfaddpage [paper] [end]: Add Page after the page in view (or at the end), of the paper given.
             let words = argument.split(separator: " ").map(String.init)
@@ -198,15 +195,6 @@ enum DebugRemote {
             workspace.pdfEditing.session?.undo.undo()
         case "pdfredo":
             workspace.pdfEditing.session?.undo.redo()
-        case "freshnote":
-            // freshnote: the new note that can still become the other kind.
-            log("freshnote \(workspace.freshNote?.lastPathComponent ?? "none") current \(workspace.currentURL?.lastPathComponent ?? "none")")
-        case "switchkind":
-            // switchkind typed|handwritten: the switch at the top of a new note.
-            if let kind = NoteKind(rawValue: argument) { workspace.switchNewNote(to: kind) }
-        case "newnotekind":
-            // newnotekind ask|typed|handwritten: what New Note makes.
-            if let kind = NewNoteKind(rawValue: argument) { NotebookSettings.shared.newNoteKind = kind }
         case "pdffinger":
             // pdffinger: a finger draws on the PDF's pages, as before any Apple Pencil was used.
             workspace.pdfEditing.session?.debugFingerDraws()

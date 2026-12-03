@@ -88,9 +88,6 @@ final class SystemMenuTests: XCTestCase {
 
         library.tap()
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "a tap opens it too\n" + app.debugDescription)
-        let handwritten = labelled("New Handwritten Note")
-        handwritten.tap()
-        XCTAssertTrue(labelled("Lined").waitForExistence(timeout: 5), "its submenus open\n" + app.debugDescription)
     }
 
     // MARK: The bars' menus

@@ -88,17 +88,6 @@ final class HandwrittenNoteTests: XCTestCase {
         XCTAssertEqual(Set(looks).count, PaperStyle.allCases.count)
     }
 
-    func testANewHandwrittenNoteIsAPDFUnderItsOwnName() throws {
-        let first = try XCTUnwrap(FileOperations.createHandwrittenNote(in: folder, paper: .squared, size: PaperSize.letter.size))
-        let second = try XCTUnwrap(FileOperations.createHandwrittenNote(in: folder, paper: .dotted, size: PaperSize.letter.size))
-        XCTAssertEqual(first.url.lastPathComponent, "Untitled.pdf")
-        XCTAssertEqual(second.url.lastPathComponent, "Untitled 2.pdf")
-        let page = try XCTUnwrap(PDFDocument(url: first.url)?.page(at: 0))
-        XCTAssertEqual(NotebookPaper.style(of: page), .squared)
-        XCTAssertEqual(page.bounds(for: .cropBox).size, PaperSize.letter.size)
-        XCTAssertEqual(FileKind(url: first.url, isDirectory: false), .pdf)
-    }
-
     // MARK: - Pages
 
     func testPagesAreAddedRemovedAndGivenOtherPaper() throws {
