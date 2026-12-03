@@ -16,6 +16,7 @@ struct DocumentScreen: View {
     /// The note's text is in, so it can be changed: until then only its title shows.
     private var isLoaded: Bool { isOpen && workspace.note?.isLoaded == true }
     private var name: String { SearchSection.displayName(url) }
+    private var isDailyNote: Bool { isNote && workspace.dailyNotes?.date(from: url) != nil }
 
     var body: some View {
         content
@@ -129,6 +130,15 @@ struct DocumentScreen: View {
             ToolbarItem(placement: .bottomBar) {
                 DrawingButton(workspace: workspace)
                     .disabled(!isLoaded)
+            }
+            if isDailyNote {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button { workspace.openDailyNote(.previous) } label: { Label("Previous Day", systemImage: "chevron.left") }
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button { workspace.openDailyNote(.next) } label: { Label("Next Day", systemImage: "chevron.right") }
+                }
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {

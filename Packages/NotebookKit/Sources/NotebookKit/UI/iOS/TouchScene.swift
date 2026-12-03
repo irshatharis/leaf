@@ -278,6 +278,9 @@ struct TouchSettings: View {
                 Section {
                     NavigationLink { TextSettings().navigationTitle("Text") } label: { Label("Text", systemImage: "textformat") }
                     NavigationLink { SidebarSettings().navigationTitle("Files") } label: { Label("Files", systemImage: "folder") }
+                    NavigationLink { DailyNotesSettings(workspace: workspace).navigationTitle("Daily Notes") } label: {
+                        Label("Daily Notes", systemImage: "calendar")
+                    }
                     if let folder = workspace.defaultFolder {
                         NavigationLink { DefaultFolderList(workspace: workspace) } label: {
                             LabeledContent("Default Folder", value: workspace.folderName(folder))

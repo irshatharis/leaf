@@ -239,8 +239,8 @@ struct DailyNotesSettings: View {
                             ForEach(workspace.locations) { Text($0.name).tag($0.url.path) }
                         }
                     }
-                    TextField("Folder", text: field(\.folder, daily), prompt: Text("Top level"))
-                    TextField("Date format", text: field(\.format, daily), prompt: Text(DailyNotes.standardFormat))
+                    typed("Folder", field(\.folder, daily), prompt: "Top level")
+                    typed("Date format", field(\.format, daily), prompt: DailyNotes.standardFormat)
                     LabeledContent("Today’s note") {
                         let url = daily.url(for: Date())
                         Text(workspace.place(of: daily.locationURL) + daily.relativePath(of: url).split(separator: "/").map { " › " + $0 }.joined())
@@ -253,15 +253,15 @@ struct DailyNotesSettings: View {
                         .foregroundStyle(.secondary)
                 }
                 Section {
-                    TextField("Template", text: Binding(get: { daily.template ?? "" }, set: { template in
+                    typed("Template", Binding(get: { daily.template ?? "" }, set: { template in
                         update(daily) { $0.template = template.isEmpty ? nil : template }
-                    }), prompt: Text("None"))
+                    }), prompt: "None")
                 } footer: {
                     Text(templateNote(daily))
                         .foregroundStyle(.secondary)
                 }
                 Section {
-                    Toggle("Open today’s note at launch", isOn: field(\.opensOnStartup, daily))
+                    Toggle("Open today’s note when Leaf opens", isOn: field(\.opensOnStartup, daily))
                 } footer: {
                     if settings.dailyNotes == nil, DailyNotes.obsidian(in: daily.locationURL) == daily {
                         Text("Taken from Obsidian’s Daily notes settings in “\(workspace.folderName(daily.locationURL))”, until you change one here.")
@@ -274,6 +274,21 @@ struct DailyNotesSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// A field typed in. The iPhone's form shows a field's prompt and not its name, so the name goes beside it there.
+    @ViewBuilder
+    private func typed(_ name: String, _ text: Binding<String>, prompt: String) -> some View {
+        #if os(iOS)
+        LabeledContent(name) {
+            TextField(name, text: text, prompt: Text(prompt))
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+        #else
+        TextField(name, text: text, prompt: Text(prompt))
+        #endif
     }
 
     private func templateNote(_ daily: DailyNotes) -> String {

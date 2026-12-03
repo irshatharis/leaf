@@ -205,6 +205,11 @@ struct HomeScreen: View {
         .onSubmit(of: .search) { submitSearch() }
         .refreshable { workspace.refresh(thoroughly: true) }
         .toolbar {
+            if !workspace.locations.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { workspace.openTodaysNote() } label: { Label("Today", systemImage: "calendar") }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 AppMenuButton {
                     MenuEntry("Open Folder", "plus.rectangle.on.folder") { addsLocation = true }
