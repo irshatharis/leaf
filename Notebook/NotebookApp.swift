@@ -8,7 +8,6 @@ struct NotebookApp: App {
     #endif
 
     init() {
-        NotebookSettings.importFolioSettings()
         QuickCapture.start()
     }
 

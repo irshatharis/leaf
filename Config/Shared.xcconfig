@@ -6,16 +6,15 @@ CURRENT_PROJECT_VERSION = 1
 // Under the version in About Leaf, whose credits say the rest (Acknowledgements.swift).
 INFOPLIST_KEY_NSHumanReadableCopyright = Copyright © 2026 Lukas Kaibel and Irshath
 
-// The app's bundle identifier; its extensions' start with it (Widgets.xcconfig). A build of your own takes another
+// The app's bundle identifier; its extensions' start with it (QuickLook.xcconfig). A build of your own takes another
 // with NOTEBOOK_BUNDLE_IDENTIFIER=com.example.Notebook on the command line. PRODUCT_BUNDLE_IDENTIFIER there would give
 // the extensions the app's identifier too, which the build refuses.
 NOTEBOOK_BUNDLE_IDENTIFIER = com.irshath.Leaf
 PRODUCT_BUNDLE_IDENTIFIER = $(NOTEBOOK_BUNDLE_IDENTIFIER)
 
-// The App Group in which the share extension leaves what is shared, for the app to write into the notes (SharedNotes
-// in NotebookCapture). The App Store build has it, and so do builds for the Simulator, which need no team for it. In
-// other builds the share extension can't keep anything, and the app never looks in a group's folder: on the Mac that
-// would ask you for access to other apps' data.
+// The App Group in which the app leaves the look and the folders' bookmarks for its Quick Look extensions (AppGroup in
+// NotebookCapture). The App Store build has it, and so do builds for the Simulator, which need no team for it. In
+// other builds the app never looks in a group's folder: on the Mac that would ask you for access to other apps' data.
 NOTEBOOK_APP_GROUP =
 NOTEBOOK_APP_GROUP[config=AppStore] = group.com.irshath.Leaf
 NOTEBOOK_APP_GROUP[sdk=iphonesimulator*] = group.com.irshath.Leaf
@@ -34,8 +33,8 @@ RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION[config=Release][sdk=macosx*] = YES
 // compliance for every build.
 INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
 
-// Without a team the Mac app is signed to run on this Mac only, and the iPhone and iPad app runs in the Simulator,
-// which is all a local build needs. To run it on your own iPhone or iPad, set your team in Local.xcconfig.
+// Without a team the Mac app is signed to run on this Mac only, and the iPhone app runs in the Simulator, which is all
+// a local build needs. To run it on your own iPhone, set your team in Local.xcconfig.
 DEVELOPMENT_TEAM =
 CODE_SIGN_IDENTITY = -
 CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Development
@@ -51,9 +50,9 @@ NOTEBOOK_MAC_ENTITLEMENTS =
 NOTEBOOK_MAC_ENTITLEMENTS[config=AppStore] = Config/Notebook-macOS.entitlements
 CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = $(NOTEBOOK_MAC_ENTITLEMENTS)
 
-// On iPhone and iPad too, only the App Store build has iCloud's key-value store, Notebook's iCloud folder and Time
+// On the iPhone too, only the App Store build has iCloud's key-value store, Notebook's iCloud folder and Time
 // Sensitive notifications. Debug and Release keep the folders you hide, your reminders and the versions of your notes
-// on the device, so they run in the Simulator without a team, and on your own iPhone or iPad with a free one, which
+// on the device, so they run in the Simulator without a team, and on your own iPhone with a free one, which
 // can't have iCloud. In the Simulator they have the App Group.
 NOTEBOOK_IOS_ENTITLEMENTS =
 NOTEBOOK_IOS_ENTITLEMENTS[config=Debug][sdk=iphonesimulator*] = Config/AppGroup.entitlements
