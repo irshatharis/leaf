@@ -73,7 +73,7 @@ final class TodoPickerTests: XCTestCase {
         let back = app.buttons["Back"]
         XCTAssertTrue(back.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.textFields["Search for your home address"].exists, app.debugDescription)
-        XCTAssertTrue(choice("Choose from Contacts…").exists, app.debugDescription)
+        XCTAssertTrue(choice("Current Location").exists, app.debugDescription)
         keyboardStaysUp(for: 0.5)
         shot("5-home-address")
         back.tap()

@@ -1,12 +1,8 @@
 import Foundation
-import MapKit
-#if os(iOS)
-import ContactsUI
-#endif
 
 /// Home and Work, to choose for a reminder's place at a tap, as Reminders has them. Apple Maps and Reminders take them
-/// from your card in Contacts, which apps can't read on an iPhone or iPad, so you choose them once: an address on your
-/// card, where you are, or one you search for. They are kept in iCloud's key-value store, which takes them to your other
+/// from your card in Contacts, which apps can't read on an iPhone, so you choose them once: where you are, or one you
+/// search for. They are kept in iCloud's key-value store, which takes them to your other
 /// devices, and in the app's settings, which is all a build without the iCloud entitlement has; as hidden folders are.
 @MainActor
 @Observable
@@ -106,57 +102,4 @@ final class SavedPlaces {
     private static func decode(_ data: Data?) -> Saved? {
         data.flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
     }
-
-    /// Where an address is, from Apple Maps.
-    static func locate(_ address: String) async -> (place: TodoPlace, address: String)? {
-        guard let request = MKGeocodingRequest(addressString: address),
-              let item = try? await request.mapItems.first else { return nil }
-        let coordinate = item.location.coordinate
-        let short = item.address?.shortAddress ?? address
-        return (TodoPlace(name: item.name ?? short, latitude: coordinate.latitude, longitude: coordinate.longitude), short)
-    }
 }
-
-#if os(iOS)
-/// An address tapped on a card in Contacts' own picker: Notebook sees only that address and needs no access to your
-/// contacts. Your own card has the Home and Work that Apple Maps shows.
-@MainActor
-final class ContactAddressPicker: NSObject, CNContactPickerDelegate {
-    static let shared = ContactAddressPicker()
-    private var waiting: CheckedContinuation<String?, Never>?
-
-    /// The address tapped, on one line; nothing when the picker was cancelled.
-    func chooseAddress() async -> String? {
-        guard waiting == nil, let presenter = UIApplication.shared.connectedScenes
-            .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first?.topmostPresented else { return nil }
-        let picker = CNContactPickerViewController()
-        picker.delegate = self
-        picker.displayedPropertyKeys = [CNContactPostalAddressesKey]
-        picker.predicateForEnablingContact = NSPredicate(format: "postalAddresses.@count > 0")
-        // A card opens to tap one of its addresses.
-        picker.predicateForSelectionOfContact = NSPredicate(value: false)
-        picker.predicateForSelectionOfProperty = NSPredicate(format: "key == 'postalAddresses'")
-        return await withCheckedContinuation { continuation in
-            waiting = continuation
-            presenter.present(picker, animated: true)
-        }
-    }
-
-    nonisolated func contactPicker(_ picker: CNContactPickerViewController, didSelect contactProperty: CNContactProperty) {
-        let address = (contactProperty.value as? CNPostalAddress).map {
-            CNPostalAddressFormatter.string(from: $0, style: .mailingAddress).replacingOccurrences(of: "\n", with: ", ")
-        }
-        MainActor.assumeIsolated { finish(address) }
-    }
-
-    nonisolated func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
-        MainActor.assumeIsolated { finish(nil) }
-    }
-
-    private func finish(_ address: String?) {
-        let continuation = waiting
-        waiting = nil
-        continuation?.resume(returning: address)
-    }
-}
-#endif

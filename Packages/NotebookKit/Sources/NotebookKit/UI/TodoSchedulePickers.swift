@@ -128,8 +128,8 @@ struct TodoTimePicker: View {
 }
 
 /// A to-do's place: found by typing its name in Apple Maps, where you are now, Home or Work, or one chosen before; and
-/// whether it is for arriving there or for leaving. Home and Work are chosen once, the first time they are tapped: an
-/// address on your card in Contacts, where you are, or one searched for (`SavedPlaces`).
+/// whether it is for arriving there or for leaving. Home and Work are chosen once, the first time they are tapped:
+/// where you are, or one searched for (`SavedPlaces`).
 struct TodoPlaceDropdown: View {
     let place: TodoPlace?
     var pick: (TodoPlace?) -> Void
@@ -268,17 +268,12 @@ struct TodoPlaceDropdown: View {
         return row
     }
 
-    /// Choosing Home's or Work's address: where you are, one on your card in Contacts, or one typed.
+    /// Choosing Home's or Work's address: where you are, or one typed.
     private func addressRows(for kind: SavedPlaces.Kind) -> [PickRow] {
         guard query.isEmpty else {
             return searchRows { found, address in keep(found, address: address, as: kind) }
         }
-        var rows = [hereRow { found, address in keep(found, address: address, as: kind) }]
-        #if os(iOS)
-        rows.append(PickRow(id: "card", title: "Choose from Contacts…", detail: problem?.row == "card" ? problem?.text ?? "" : "Your own card has the \(kind.name.lowercased()) address Maps knows",
-                            symbol: "person.crop.circle", isBusy: busy == "card", detailBelow: true) { fromContacts(as: kind) })
-        #endif
-        return rows
+        return [hereRow { found, address in keep(found, address: address, as: kind) }]
     }
 
     private func keep(_ found: TodoPlace, address: String, as kind: SavedPlaces.Kind) {
@@ -320,24 +315,6 @@ struct TodoPlaceDropdown: View {
             }
         }
     }
-
-    #if os(iOS)
-    /// An address tapped on a card in Contacts, found in Apple Maps.
-    private func fromContacts(as kind: SavedPlaces.Kind) {
-        guard busy == nil else { return }
-        problem = nil
-        Task {
-            guard let address = await ContactAddressPicker.shared.chooseAddress() else { return }
-            busy = "card"
-            defer { busy = nil }
-            guard let found = await SavedPlaces.locate(address) else {
-                problem = ("card", "That address couldn’t be found in Maps.")
-                return
-            }
-            keep(found.place, address: found.address, as: kind)
-        }
-    }
-    #endif
 
     private func choose(_ new: TodoPlace?) {
         close()

@@ -77,11 +77,6 @@ struct PlacePicker: View {
             }
         } else if let choosing {
             row("Current Location", detail: problem, symbol: "location.fill", busy: isLocating) { locate() }
-            #if os(iOS)
-            row("Choose from Contacts…", detail: "Your own card has the \(choosing.name.lowercased()) address Maps knows", symbol: "person.crop.circle") {
-                fromContacts()
-            }
-            #endif
             row("Cancel", symbol: "xmark") { self.choosing = nil }
         } else {
             row("Current Location", detail: problem, symbol: "location.fill", busy: isLocating) { locate() }
@@ -151,21 +146,6 @@ struct PlacePicker: View {
             found(TodoPlace(name: name, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), address: name)
         }
     }
-
-    #if os(iOS)
-    /// An address tapped on a card in Contacts, found in Apple Maps.
-    private func fromContacts() {
-        problem = nil
-        Task {
-            guard let address = await ContactAddressPicker.shared.chooseAddress() else { return }
-            guard let located = await SavedPlaces.locate(address) else {
-                problem = "That address couldn’t be found in Maps."
-                return
-            }
-            found(located.place, address: located.address)
-        }
-    }
-    #endif
 }
 
 /// The place on a map, with the circle around it a reminder watches.
