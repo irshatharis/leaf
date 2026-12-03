@@ -199,7 +199,6 @@ struct HomeScreen: View {
                     MenuEntry.divider
                     SortByPicker.entry(folder: nil)
                     MenuEntry("Keep Folders on Top", "folder", checked: settings.foldersFirst) { settings.foldersFirst.toggle() }
-                    ShowHiddenFolders.entries(workspace)
                     MenuEntry.divider
                     MenuEntry("Settings", "gearshape") { showsSettings = true }
                 } label: {
@@ -304,12 +303,6 @@ struct FolderScreen: View {
                                 .tint(.indigo)
                         }
                     }
-                    .swipeActions(edge: .leading) {
-                        if node.isFolder, workspace.canHide(node.url) {
-                            HideFolderButton(workspace: workspace, url: node.url, isShort: true)
-                                .tint(.gray)
-                        }
-                    }
                 }
             }
         }
@@ -359,9 +352,6 @@ struct FolderScreen: View {
                     SortByPicker.entry(folder: page.url)
                     MenuEntry("Keep Folders on Top", "folder", checked: settings.foldersFirst) { settings.foldersFirst.toggle() }
                     MenuEntry("Show Only Notes", "doc.text", checked: settings.showsOnlyNotes) { settings.showsOnlyNotes.toggle() }
-                    if let location = workspace.location(containing: page.url), workspace.hasHiddenFolders(in: location) {
-                        ShowHiddenFolders.entry(workspace, location)
-                    }
                 } label: {
                     Label("More", systemImage: "ellipsis")
                 }
@@ -380,6 +370,28 @@ struct FolderScreen: View {
         } else {
             workspace.open(result)
         }
+    }
+}
+
+/// A location's name over its files and folders. A tap on the name, or touching and holding it as a row, brings up what
+/// can be done with the location.
+struct LocationHeader: View {
+    let workspace: Workspace
+    let location: Location
+    /// Asks for the name of a new folder in the location.
+    var newFolder: ((URL) -> Void)?
+
+    var body: some View {
+        // A list's context menus come only from its rows, and a section's header takes a touch and hold before SwiftUI's
+        // menus in it see it: the menu is a UIKit button's, over the name.
+        Text(location.name)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay {
+                HeaderMenuButton(label: location.name) {
+                    FileActions.entries(workspace, location.url, newFolder: newFolder)
+                }
+            }
     }
 }
 

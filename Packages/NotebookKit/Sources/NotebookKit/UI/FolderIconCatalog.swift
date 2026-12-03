@@ -1,3 +1,4 @@
+#if os(macOS)
 import Foundation
 
 /// What Customize Folder offers: symbols and emoji in groups, as the emoji picker and Reminders' list icons have them,
@@ -308,3 +309,4 @@ enum FolderIconCatalog {
         }.joined(separator: " ")
     }
 }
+#endif

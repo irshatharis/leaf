@@ -424,18 +424,6 @@ enum DebugRemote {
             // move <file> > <folder>
             let paths = argument.components(separatedBy: " > ")
             if paths.count == 2, let file = url(paths[0]), let folder = url(paths[1]) { workspace.drop([file], into: folder) }
-        case "hide", "unhide":
-            // hide <path>, unhide <path>: what Hide Folder and Unhide Folder in a folder's menu do.
-            if let url = url(argument) { withAnimation { workspace.setHidden(url, command == "hide") } }
-            log("\(command) \(argument): \(workspace.hidden.keys.sorted())")
-        case "showhidden":
-            // showhidden <location name> <1|0>: the eye on that location's header; showhidden all: ⇧⌘. and the ⋯ menu.
-            if argument == "all" {
-                withAnimation { workspace.toggleAllHiddenFolders() }
-            } else if let space = argument.lastIndex(of: " "), let location = workspace.locations.first(where: { $0.name == argument[..<space] }) {
-                withAnimation { workspace.showHiddenFolders(argument[argument.index(after: space)...] == "1", in: location) }
-            }
-            log("showhidden \(argument): \(workspace.locations.filter(workspace.showsHiddenFolders(in:)).map(\.name))")
         case "activate":
             // activate <label>: what VoiceOver's double tap does on the view with that label, in any of the app's
             // windows. UIKit's views only: SwiftUI's and menu items have their labels only while VoiceOver runs (for a

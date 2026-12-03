@@ -209,12 +209,14 @@ extension Workspace {
             NotebookSettings.shared.headerMode = header == .always ? .onHover : .always
         })
         #endif
+        #if os(macOS)
         if hasHiddenFolders {
             list.append(PaletteCommand(id: "hidden", title: showsAllHiddenFolders ? "Hide Hidden Folders" : "Show Hidden Folders",
                                        symbol: showsAllHiddenFolders ? "eye.slash" : "eye", section: view, keys: ["⇧", "⌘", "."]) { [self] in
                 withAnimation { toggleAllHiddenFolders() }
             })
         }
+        #endif
         list.append(PaletteCommand(id: "only-notes", title: settings.showsOnlyNotes ? "Show All Files" : "Show Only Notes", symbol: "doc.text",
                                    section: view, keywords: ["sidebar", "filter"]) {
             settings.showsOnlyNotes.toggle()

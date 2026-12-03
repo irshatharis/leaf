@@ -3,12 +3,6 @@ import AppKit
 #endif
 import SwiftUI
 
-/// A folder to customize, for the sheet on iPhone and iPad.
-struct FolderIconRequest: Identifiable {
-    let url: URL
-    var id: URL { url }
-}
-
 /// Customize Folder: a symbol or an emoji instead of the folder, and a colour, kept with the folder where the Finder
 /// keeps them (`FolderIcons`), so they go wherever it goes.
 extension Workspace {
@@ -54,8 +48,8 @@ extension Workspace {
         if opens { manager.endUndoGrouping() }
     }
 
-    /// Customize Folder… from a menu: on the Mac a popover from the folder's row, on iPhone and iPad a sheet.
     #if os(macOS)
+    /// Customize Folder… from a menu: a popover from the folder's row.
     func customizeFolder(_ url: URL, from anchor: NSView?) {
         guard let anchor, anchor.window != nil else { return beep() }
         folderIconPopover?.close()
@@ -66,10 +60,6 @@ extension Workspace {
         popover.contentViewController = controller
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxX)
         folderIconPopover = popover
-    }
-    #else
-    func customizeFolder(_ url: URL) {
-        folderIconRequest = FolderIconRequest(url: url)
     }
     #endif
 }

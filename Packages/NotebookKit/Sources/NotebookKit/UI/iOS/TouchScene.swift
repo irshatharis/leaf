@@ -104,14 +104,6 @@ struct TouchCommands: Commands {
                 .keyboardShortcut("z", modifiers: [.command, .shift])
         }
         CommandGroup(after: .sidebar) {
-            // The Finder's shortcut for its hidden files.
-            Button { withAnimation { workspace.toggleAllHiddenFolders() } } label: {
-                Label(workspace.showsAllHiddenFolders ? "Hide Hidden Folders" : "Show Hidden Folders",
-                      systemImage: workspace.showsAllHiddenFolders ? "eye.slash" : "eye")
-            }
-            .keyboardShortcut(".", modifiers: [.command, .shift])
-            .disabled(!workspace.hasHiddenFolders)
-            Divider()
             Button { NotebookSettings.shared.changeTextSize(by: 1) } label: { Label("Bigger", systemImage: "textformat.size.larger") }
                 .keyboardShortcut("+", modifiers: .command)
             Button { NotebookSettings.shared.changeTextSize(by: -1) } label: { Label("Smaller", systemImage: "textformat.size.smaller") }

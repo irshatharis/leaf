@@ -3,10 +3,11 @@ import AppKit
 #endif
 import SwiftUI
 
+#if os(macOS)
 /// Customize Folder, as the Finder has it: a colour, and a symbol or an emoji instead of the folder, each on the folder
 /// in the sidebar as soon as it is chosen, and taken back together by one Undo. Symbols and emoji come in groups, with a
-/// few suggested for the folder's name, and a search finds them by name or by what they are for. A popover on the Mac,
-/// a sheet on iPhone and iPad.
+/// few suggested for the folder's name, and a search finds them by name or by what they are for. In a popover from
+/// the folder's row.
 struct FolderIconEditor: View {
     let workspace: Workspace
     let url: URL
@@ -48,7 +49,6 @@ struct FolderIconEditor: View {
 
     @ViewBuilder
     private var content: some View {
-        #if os(macOS)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 preview(size: 44)
@@ -73,30 +73,6 @@ struct FolderIconEditor: View {
         }
         .padding(16)
         .frame(width: 344)
-        #else
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    preview(size: 76)
-                        .padding(.top, 4)
-                    colors
-                    tabs
-                    grid
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-            }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: tab == .symbols ? "Search Symbols" : "Search Emoji")
-            .navigationTitle("Customize Folder")
-            .navigationSubtitle(name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", role: .confirm) { close() }
-                }
-            }
-        }
-        #endif
     }
 
     // MARK: - The folder
@@ -130,17 +106,10 @@ struct FolderIconEditor: View {
                 swatch(color)
             }
         }
-        // Together, as in a row of the Finder's tags, on a wide iPad sheet too.
-        .frame(maxWidth: 380)
     }
 
     private func swatch(_ color: FolderColor?) -> some View {
-        #if os(macOS)
-        let size: CGFloat = 22
-        #else
-        let size: CGFloat = 30
-        #endif
-        return ColorSwatch(color: color?.color, name: color?.name ?? "No Colour", isChosen: icon.color == color, size: size) { icon.color = color }
+        ColorSwatch(color: color?.color, name: color?.name ?? "No Colour", isChosen: icon.color == color, size: 22) { icon.color = color }
     }
 
     // MARK: - Symbols and emoji
@@ -190,11 +159,7 @@ struct FolderIconEditor: View {
         }
     }
 
-    #if os(macOS)
     private static let cell: CGFloat = 32
-    #else
-    private static let cell: CGFloat = 44
-    #endif
 
     private func cell(_ item: String) -> some View {
         let isChosen = isChosen(item)
@@ -259,6 +224,7 @@ struct FolderIconEditor: View {
     }
     #endif
 }
+#endif
 
 /// A round colour to choose, as System Settings shows accent colours and the Finder its tags, ringed while chosen.
 /// Without a colour: a slash through an empty circle, as a colour well shows none.

@@ -258,15 +258,6 @@ enum FileActions {
             SharedMenus.moveTo(url, workspace: workspace)
             MenuEntry("Duplicate", "plus.square.on.square") { workspace.duplicate(url) }
         }
-        if isFolder, workspace.canCustomize(url) {
-            MenuEntry("Customize Folder…", "paintpalette") { workspace.customizeFolder(url) }
-        }
-        if isFolder, workspace.canHide(url) {
-            let isHidden = workspace.isHidden(url)
-            MenuEntry(isHidden ? "Unhide Folder" : "Hide Folder", isHidden ? "eye" : "eye.slash") {
-                withAnimation { workspace.setHidden(url, !isHidden) }
-            }
-        }
         MenuEntry.divider
         // The file itself, as Copy in Files: pasted in a note it is a link to it.
         if !isLocation {
@@ -277,10 +268,6 @@ enum FileActions {
         }
         MenuEntry.share([url])
         if isLocation, let location = workspace.locations.first(where: { $0.url == url.standardizedFileURL }) {
-            if workspace.hasHiddenFolders(in: location) {
-                MenuEntry.divider
-                ShowHiddenFolders.entry(workspace, location)
-            }
             MenuEntry.divider
             MenuEntry("Remove from Leaf", "minus.circle", destructive: true) { workspace.removeLocation(location.id) }
         } else if isKept {
@@ -461,10 +448,6 @@ struct FileAlerts: ViewModifier {
                 workspace.todoPicker(for: request) { workspace.todoPickRequest = nil }
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
-            }
-            .sheet(item: $workspace.folderIconRequest) { request in
-                FolderIconEditor(workspace: workspace, url: request.url) { workspace.folderIconRequest = nil }
-                    .presentationDetents([.medium, .large])
             }
             .sheet(item: $workspace.moving) { file in MoveSheet(workspace: workspace, url: file.url) }
             .sheet(item: $workspace.versionBrowser) { browser in

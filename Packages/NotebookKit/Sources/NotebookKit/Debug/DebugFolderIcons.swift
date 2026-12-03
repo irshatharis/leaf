@@ -52,15 +52,6 @@ enum DebugFolderIcons {
             let row = sidebar.outline.row(forItem: node)
             workspace.customizeFolder(folder, from: row >= 0 ? sidebar.outline.view(atColumn: 0, row: row, makeIfNecessary: false) : nil)
             log("customize \(folder.lastPathComponent): popover \(workspace.folderIconPopover?.isShown == true ? "shown" : "not shown")")
-            #else
-            if argument == "close" {
-                workspace.folderIconRequest = nil
-                log("customize close")
-                break
-            }
-            guard let folder = url(argument) else { break }
-            workspace.customizeFolder(folder)
-            log("customize \(folder.lastPathComponent)")
             #endif
         case "iconpick":
             let split = argument.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)

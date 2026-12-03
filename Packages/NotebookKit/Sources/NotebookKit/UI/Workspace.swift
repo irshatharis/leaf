@@ -209,8 +209,6 @@ public final class Workspace: NSObject {
     var todoReminderRequest: TodoReference?
     /// A to-do whose date or place to change, in a sheet, as from its pill in a note.
     var todoPickRequest: TodoPickRequest?
-    /// A folder to customize, in a sheet.
-    var folderIconRequest: FolderIconRequest?
     /// A file or folder to move, in the sheet that asks where to.
     var moving: MovingFile?
     /// The open note's earlier versions, in the Version History sheet.
