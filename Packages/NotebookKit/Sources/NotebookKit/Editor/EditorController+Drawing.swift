@@ -19,11 +19,6 @@ final class DrawingSession {
     var bottoms: [URL: CGFloat] = [:]
     var saveWork: DispatchWorkItem?
     #if os(iOS)
-    /// Strokes Apple Pencil wrote outside a canvas, shown over the note until they can go into their drawings.
-    var waitingStrokes: [URL: [WaitingPencilStroke]] = [:]
-    var waitingStrokesWork: DispatchWorkItem?
-    /// A canvas is taking a stroke now.
-    var isStrokeUnderWay = false
     let toolPicker = PKToolPicker()
     /// Gestures of the screen that would take a stroke for themselves, off while drawing.
     var pausedGestures: [UIGestureRecognizer] = []
@@ -94,9 +89,6 @@ extension EditorController {
     public func endDrawing(keeping anchor: Int? = nil) {
         guard let session = drawingSession else { return }
         session.saveWork?.cancel()
-        #if os(iOS)
-        addWaitingPencilStrokes()
-        #endif
         let empty = session.created.filter { picture, _ in session.canvases[picture]?.file.drawing.strokes.isEmpty ?? true }
         let dark = isDarkAppearance
         for (picture, canvas) in session.canvases {
@@ -145,9 +137,6 @@ extension EditorController {
 
     /// Writes what was drawn now: the app is going to the background, or (`waiting` until it is written) quitting.
     public func saveDrawingsNow(waiting: Bool = false) {
-        #if os(iOS)
-        addWaitingPencilStrokes()
-        #endif
         drawingSession?.saveWork?.cancel()
         saveDrawings()
         if waiting { DrawingFile.writing.sync {} }
@@ -362,9 +351,6 @@ extension EditorController {
             var area = rect
             if endsNote(index) { area.size.height = max(rect.height, pageBottom - rect.minY) }
             canvas.place(in: area)
-            #if os(iOS)
-            if session.waitingStrokes[picture] != nil { scheduleWaitingPencilStrokes() }
-            #endif
         }
         for (picture, canvas) in session.canvases where !seen.contains(picture) {
             if canvas.hasUnsavedChanges { save(canvas) }
