@@ -609,6 +609,13 @@ extension EditorController: UITextViewDelegate, UITextFieldDelegate, UIGestureRe
     @discardableResult
     func paste(from pasteboard: UIPasteboard) -> Bool {
         let target = selection
+        // A plain note takes text as it is, and pictures and files not at all: it has no way to show them.
+        if syntax == .plain {
+            guard let string = pasteboard.string else { return true }
+            let normalized = string.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            replace(target, with: normalized, select: NSRange(location: target.location + (normalized as NSString).length, length: 0), actionName: "Paste")
+            return true
+        }
         // Into a cell of a table, its text only.
         if activeGrid != nil {
             let fragment = pasteboard.data(forPasteboardType: Self.fragmentIdentifier).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }?["markdown"]
@@ -711,7 +718,7 @@ extension EditorController: UITextViewDelegate, UITextFieldDelegate, UIGestureRe
     }
 
     private func isFileDrop(_ drop: UITextDropRequest) -> Bool {
-        guard noteDrag(in: drop) == nil else { return false }
+        guard syntax != .plain, noteDrag(in: drop) == nil else { return false }
         let providers = drop.dropSession.items.map(\.itemProvider)
         return !drop.isSameView && !providers.isEmpty && providers.allSatisfy { provider in
             provider.canLoadObject(ofClass: UIImage.self) || provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)

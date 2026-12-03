@@ -38,7 +38,8 @@ struct WritingBarLayout: Equatable {
         caretCount = min(caretTools, max(0, room))
         caretWidth = caretCount == 0 ? 0 : CGFloat(caretCount) * (Self.barHeight + Self.caretSpacing) - Self.caretSpacing
         toolsWidth = full - (caretCount == 0 ? 0 : caretWidth + Self.spacing)
-        perPage = max(1, Int(toolsWidth / Self.toolWidth))
+        // Fewer tools than fit share the capsule out between them.
+        perPage = max(1, min(tools, Int(toolsWidth / Self.toolWidth)))
         pageCount = max(1, (tools + perPage - 1) / perPage)
     }
 
@@ -115,6 +116,9 @@ enum WritingTool: CaseIterable, Identifiable {
 
     /// The camera and the scanner only where there is a camera.
     var isAvailable: Bool { source?.isAvailable ?? true }
+
+    /// A plain text note's: it has no Markdown for the others to write.
+    static let plain: [WritingTool] = [.undo, .redo]
 }
 
 /// A button on the left of the bar for where the caret is: a style it is in (on, its glass tinted; a tap takes it
@@ -300,7 +304,7 @@ struct WritingBarView: View {
     var body: some View {
         GeometryReader { proxy in
             let wanted = CaretTool.tools(for: editor.caretContext)
-            let tools = WritingTool.allCases.filter(\.isAvailable)
+            let tools = editor.caretContext.isPlain ? WritingTool.plain : WritingTool.allCases.filter(\.isAvailable)
             let layout = WritingBarLayout(width: proxy.size.width, caretTools: wanted.count, tools: tools.count)
             let caretTools = Array(wanted.prefix(layout.caretCount))
             HStack(spacing: WritingBar.spacing) {

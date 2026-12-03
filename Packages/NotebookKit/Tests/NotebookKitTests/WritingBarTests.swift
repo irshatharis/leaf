@@ -27,6 +27,14 @@ final class WritingBarLayoutTests: XCTestCase {
         XCTAssertLessThan(slots.max()! - slots.min()!, 1)
     }
 
+    /// A plain text note's Undo and Redo share the capsule out between them, on one page.
+    func testTwoToolsShareTheCapsule() {
+        let layout = WritingBarLayout(width: 402, caretTools: 0, tools: 2)
+        XCTAssertEqual(layout.perPage, 2)
+        XCTAssertEqual(layout.pageCount, 1)
+        XCTAssertEqual(layout.slotWidth, layout.toolsWidth / 2, accuracy: 0.001)
+    }
+
     func testAnIPadBarStopsAtAboutTenTools() {
         let layout = WritingBarLayout(width: 1180, caretTools: 0, tools: tools)
         XCTAssertEqual(WritingBarLayout.barWidth(for: 1180), 620)

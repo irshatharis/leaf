@@ -160,7 +160,7 @@ struct TouchCommands: Commands {
     private func format(_ shortcut: FormatShortcut) -> some View {
         Button { workspace.editor.perform(shortcut) } label: { Label(shortcut.name, systemImage: shortcut.symbol) }
             .keyboardShortcut(KeyEquivalent(shortcut.key), modifiers: shortcut.modifiers)
-            .disabled(workspace.note == nil)
+            .disabled(workspace.note == nil || NoteSyntax(url: workspace.note?.url) == .plain)
     }
 }
 

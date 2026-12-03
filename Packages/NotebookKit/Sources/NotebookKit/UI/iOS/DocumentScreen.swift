@@ -17,6 +17,8 @@ struct DocumentScreen: View {
     private var isLoaded: Bool { isOpen && workspace.note?.isLoaded == true }
     private var name: String { SearchSection.displayName(url) }
     private var isDailyNote: Bool { isNote && workspace.dailyNotes?.date(from: url) != nil }
+    /// A plain text note has no Markdown for a checklist, an attachment or a drawing to be written in.
+    private var isPlain: Bool { NoteSyntax(url: url) == .plain }
 
     var body: some View {
         content
@@ -119,17 +121,19 @@ struct DocumentScreen: View {
         }
         // While drawing, the tool picker takes the bottom of the screen.
         if isNote, !workspace.isEditing, !workspace.isDrawing {
-            ToolbarItem(placement: .bottomBar) {
-                Button { workspace.editor.beginEditing(then: .checklist) } label: { Label("Checklist", systemImage: "checklist") }
-                    .disabled(!isLoaded)
-            }
-            ToolbarItem(placement: .bottomBar) {
-                AttachmentMenu(editor: workspace.editor)
-                    .disabled(!isLoaded)
-            }
-            ToolbarItem(placement: .bottomBar) {
-                DrawingButton(workspace: workspace)
-                    .disabled(!isLoaded)
+            if !isPlain {
+                ToolbarItem(placement: .bottomBar) {
+                    Button { workspace.editor.beginEditing(then: .checklist) } label: { Label("Checklist", systemImage: "checklist") }
+                        .disabled(!isLoaded)
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    AttachmentMenu(editor: workspace.editor)
+                        .disabled(!isLoaded)
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    DrawingButton(workspace: workspace)
+                        .disabled(!isLoaded)
+                }
             }
             if isDailyNote {
                 ToolbarSpacer(.flexible, placement: .bottomBar)

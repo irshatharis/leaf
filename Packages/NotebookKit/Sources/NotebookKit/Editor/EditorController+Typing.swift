@@ -15,6 +15,8 @@ final class CaretContext {
     var isInTable = false
     /// What ⌘L does for the lines the selection touches, for the Format menu to say.
     var checklist = ChecklistAction.makeTodos
+    /// The note is plain text: the bar above the keyboard has no tools that write Markdown.
+    var isPlain = false
 }
 
 /// What the last press of Bold (or another style) took off, for the next press to put back.

@@ -323,6 +323,7 @@ public final class EditorController: NSObject, @preconcurrency NSTextStorageDele
     public func load(text: String?, folder: URL?, title: String, meta: String, focusTitle: Bool = false, syntax: NoteSyntax = .markdown) {
         endDrawing()
         self.syntax = syntax
+        if caretContext.isPlain != (syntax == .plain) { caretContext.isPlain = syntax == .plain }
         if isWaitingForText, text != nil, isInWindow { fadeInNextChange() }
         let waiting = text == nil
         let text = text ?? ""
