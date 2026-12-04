@@ -242,10 +242,11 @@ enum LocationStore {
     }
 
     /// A location for a folder you just chose, to show at once: its bookmark comes from `bookmark(for:)`.
-    static func make(for url: URL, besides locations: [Location]) -> Location {
-        startAccessing(url)
+    static func make(for chosen: URL, besides locations: [Location]) -> Location {
+        startAccessing(chosen)
+        let url = chosen.standardizedFileURL
         return Location(id: UUID(), name: Location.placeName(for: url, bookmark: nil, among: locations) ?? url.lastPathComponent,
-                        path: url.standardizedFileURL.path, bookmark: nil)
+                        path: url.path, bookmark: nil)
     }
 
     /// The bookmark that finds the folder again next time, and the name the Finder gives it ("Dokumente" for

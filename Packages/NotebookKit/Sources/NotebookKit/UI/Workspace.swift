@@ -479,7 +479,7 @@ public final class Workspace: NSObject {
 
     /// Shows the locations at once, by name and with the files already read, and looks at them again off the main
     /// thread (`survey`).
-    private func locationsChanged(resolving: Bool = false, reading files: [String] = [], new: UUID? = nil) {
+    private func locationsChanged(resolving: Bool = false, reading files: [String] = [], new: (id: UUID, chosen: URL)? = nil) {
         var fresh: [UUID: FileNode] = [:]
         for location in locations {
             fresh[location.id] = roots[location.id] ?? FileNode(url: location.url, kind: .folder, parent: nil)
@@ -494,7 +494,7 @@ public final class Workspace: NSObject {
     /// `new`, iCloud Drive's linked folders, and the files at its top, with the folders that were open and those down
     /// to `files` for a location not read yet. Then shows it all at once, starts watching and builds the index. Reading
     /// folders meanwhile waits for it, so nothing is read twice or without its linked folders.
-    private func survey(resolving: Bool, reading files: [String], new: UUID?) {
+    private func survey(resolving: Bool, reading files: [String], new: (id: UUID, chosen: URL)?) {
         surveys += 1
         let count = surveys
         if resolving { bookmarkSurvey = count }
@@ -507,7 +507,7 @@ public final class Workspace: NSObject {
             }
         }
         let jobs = locations.map { location in
-            LocationSurvey.Job(id: location.id, url: location.url, bookmark: resolving ? location.bookmark : nil, isNew: location.id == new,
+            LocationSurvey.Job(id: location.id, url: location.url, bookmark: resolving ? location.bookmark : nil, chosen: location.id == new?.id ? new?.chosen : nil,
                                linked: location.linked, isRead: roots[location.id]?.hasLoadedChildren ?? false, folders: folders)
         }
         #if DEBUG
@@ -611,14 +611,14 @@ public final class Workspace: NSObject {
 
     /// Adds a folder to the sidebar at once, by its name; its files show a moment later, read off the main thread
     /// like everything inside it, so even all of iCloud Drive never makes you wait.
-    public func addLocation(_ url: URL) {
-        let url = url.standardizedFileURL
+    public func addLocation(_ chosen: URL) {
+        let url = chosen.standardizedFileURL
         guard !locations.contains(where: { $0.path == url.path }) else { return }
-        let location = LocationStore.make(for: url, besides: locations)
+        let location = LocationStore.make(for: chosen, besides: locations)
         locations.append(location)
         nameLocations()
         if !temporaryLocations { LocationStore.save(locations) }
-        locationsChanged(new: location.id)
+        locationsChanged(new: (location.id, chosen))
         #if os(iOS)
         findDailyNotes(in: url)
         #endif

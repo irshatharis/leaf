@@ -9,8 +9,9 @@ struct LocationSurvey: Sendable {
         var url: URL
         /// The saved bookmark, to find the folder by when it may have moved: the first time after launch.
         var bookmark: Data?
-        /// A folder just chosen, whose bookmark and name are still to be made.
-        var isNew = false
+        /// A folder just chosen, whose bookmark and name are still to be made, as the picker gave it: on iOS only that
+        /// URL carries the access, so a bookmark made from the location's own path would open nothing next time.
+        var chosen: URL?
         /// What the location shows now: the folders from elsewhere, and whether its top has been read.
         var linked: [LinkedFolder]
         var isRead: Bool
@@ -43,8 +44,8 @@ struct LocationSurvey: Sendable {
             survey.url = url
             survey.bookmark = resolved.fresh
         }
-        if job.isNew {
-            let made = LocationStore.bookmark(for: url)
+        if let chosen = job.chosen {
+            let made = LocationStore.bookmark(for: chosen)
             survey.bookmark = made.bookmark
             survey.name = made.name
         }
